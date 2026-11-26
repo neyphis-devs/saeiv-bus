@@ -162,6 +162,8 @@ async function start(O,R,K){phase='pair';paint();
 setInterval(()=>{if(phase==='main'||phase==='pair'){if(Date.now()-last>6000)(dc&&dc.readyState==='open'||mq&&mq.ok)&&send({t:'hi'});paintDot()}},2000);
 function linkState(){const age=Date.now()-last;if(phase==='intro')return['','Non connecté'];if(ST&&age<9000)return['on','Connecté · '+(dc&&dc.readyState==='open'?'Wi-Fi direct':'internet')];if(ST)return['lost','Liaison perdue'];return['wait','Connexion…']}
 function paintDot(){const[c,t]=linkState(),d=$('dot');d.className='dot '+c;d.textContent=t}
+const bilan=b=>`<table><tr><td>Ventes</td><td class="n"><b>${b.n}</b>${b.ann?' (+'+b.ann+' annulée'+(b.ann>1?'s':'')+')':''}</td></tr><tr><td>Chiffre d’affaires</td><td class="n"><b>${eur(b.ca)}</b></td></tr><tr><td>Espèces</td><td class="n">${eur(b.esp)}</td></tr><tr><td>Carte bancaire</td><td class="n">${eur(b.cb)}</td></tr><tr><td>Titres gratuits</td><td class="n">${b.grt}</td></tr><tr><td>Tiroir théorique · réel</td><td class="n">${eur(b.th)} · ${eur(s0().drw)}</td></tr><tr><td>Écart de caisse</td><td class="n"><b style="color:${Math.abs(b.ec)<.005?'var(--ok)':'var(--ko)'}">${b.ec>0?'+':''}${eur(b.ec)}</b></td></tr><tr><td>Erreurs de rendu</td><td class="n"><b style="color:${s0().stat.e?'var(--ko)':'inherit'}">${s0().stat.e}</b></td></tr><tr><td>Validations · refusées</td><td class="n">${b.vals} · ${b.valsKo}</td></tr></table>`;
+const s0=()=>ST;
 const seg=(k,opts,cur)=>`<div class="segs">${opts.map(([v,l])=>`<button class="fb ${String(cur)===String(v)?'on':''}" data-f="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const btn=(f,v,l,c='')=>`<button class="fb ${c}" data-f="${f}" data-v="${esc(v)}">${l}</button>`;
 function paint(){paintDot();const M=$('main');
@@ -172,8 +174,8 @@ function paint(){paintDot();const M=$('main');
  const s=ST;if(!s)return;const c=s.cfg||{};const P=s.pay;
  const tabs=[['live','Direct'],['pay','Paiement'],['caisse','Caisse'],['expl','Exploitation'],['voy','Voyageurs'],['sess','Session']];
  let h=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${TAB===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
- if(s.alarm)h+=`<div class="alert ko">🚨 ALARME déclenchée par le conducteur</div>`;
- if(s.phonie===1)h+=`<div class="alert wa">📞 Le conducteur demande la phonie</div>`;
+ if(s.alarm)h+=`<div class="alert ko">🚨 ALARME déclenchée par le conducteur <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="alarmOff">Lever</button></div>`;
+ if(s.phonie===1)h+=`<div class="alert wa">📞 Le conducteur demande la phonie <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="phonieOff">Acquitter</button></div>`;
  if(s.stopReq)h+=`<div class="alert wa">🔴 Arrêt demandé par un voyageur</div>`;
  if(TAB==='live'){const L=s.line;
   h+=`<div class="card"><div class="live">
@@ -186,16 +188,21 @@ function paint(){paintDot();const M=$('main');
    ${s.client?`<div class="kpi wide"><small>Client affiché au conducteur</small>${esc(s.client)}</div>`:''}
    ${s.closed?`<div class="kpi wide"><small>Clôture</small><b>Écart ${eur(s.closed.ec)}</b> · déclaré ${eur(s.closed.decl)} / théorique ${eur(s.closed.theo)}</div>`:''}
   </div></div>
+  <div class="card"><h2>Bilan de l’élève</h2>${s.bil?bilan(s.bil):''}</div>
   <div class="card"><h2>Dernières ventes</h2>${s.last.length?`<table>${s.last.map(j=>`<tr class="${j.ann?'ann':''}"><td>${esc(j.t)}<br><small>n°${j.n}</small></td><td>${esc(j.it)}<br><small>${j.m==='esp'?'Espèces · reçu '+eur(j.recu)+' · rendu '+eur(j.ren):j.m==='cb'?'Carte bancaire':'Gratuit'}</small></td><td class="n">${eur(j.tot)}</td></tr>`).join('')}</table>`:'<p class="fn">Aucune vente.</p>'}${s.stat.log.length?`<p class="fn" style="margin-top:.4rem;color:var(--ko)">${s.stat.log.map(esc).join(' · ')}</p>`:''}</div>`}
  else if(TAB==='pay')h+=`<div class="card"><div class="sec"><b>Réponse de la banque</b>${seg('cbRes',[['ok','Acceptée'],['ref','Refusée'],['exp','Carte expirée'],['sol','Provision insuffisante'],['off','Réseau absent']],c.cbRes)}</div>
   <div class="sec"><b>Plafond sans contact</b>${seg('ncl',[[30,'30 €'],[50,'50 €'],[100,'100 €']],c.ncl)}</div><div class="sec"><b>Plafond hors ligne</b>${seg('off',[[0,'Aucun'],[20,'20 €'],[30,'30 €']],c.off)}</div>
+  <div class="sec"><b>Paiement en cours</b><div class="segs">${btn('cbForce','','Présenter la carte au TPE','p')}${btn('cancelPay','','Annuler le paiement en cours','r')}${btn('annul','','Annuler la dernière vente')}</div><p class="fn">${P?'Un encaissement est en cours.':'Aucun encaissement en cours.'}</p></div>
   <div class="sec"><b>Code secret de la carte client</b><div class="row"><input class="fin" id="inPin" inputmode="numeric" maxlength="4" value="${esc(c.pin)}"><button class="fb p" data-in="pin" data-src="inPin">Envoyer</button></div></div></div>`;
  else if(TAB==='caisse')h+=`<div class="card"><div class="sec"><b>Fond de caisse (prochaine prise de service)</b>${seg('fond',[[20,'20 €'],[30,'30 €'],[50,'50 €']],c.fond)}</div>
   <div class="sec"><b>Plus gros billet accepté</b>${seg('maxBill',[[10,'10 €'],[20,'20 €'],[50,'50 €']],c.maxBill)}</div>
   <div class="sec"><b>Rendu incorrect</b>${seg('block',[[true,'Bloqué'],[false,'Accepté, compté en erreur']],c.block)}</div>
-  <div class="sec"><b>Tiroir : ${eur(s.drw)}</b><div class="segs">${btn('drwReset','','Réinitialiser le tiroir')}</div></div></div>`;
- else if(TAB==='expl')h+=`<div class="card"><div class="sec"><b>Trafic</b><div class="segs">${btn('traf','b','Retard +3 min')}${btn('traf','l','Avance −2 min')}${btn('traf','g',s.gps?'Couper le GPS':'Rétablir le GPS')}${btn('traf','r',s.radio?'Couper la radio':'Rétablir la radio')}${btn('stop','','🔴 Bouton STOP voyageur')}</div></div>
-  <div class="sec"><b>Message du PCC</b><div class="segs">${PCC.map(([v,l])=>btn('pcc',v,l)).join('')}${btn('call','','📞 Appel phonie','p')}</div></div>
+  <div class="sec"><b>Tiroir : ${eur(s.drw)}${s.drwOpen?' (ouvert)':' (fermé)'}</b><div class="segs">${btn('drwToggle','',s.drwOpen?'Fermer le tiroir':'Ouvrir le tiroir')}${btn('drwReset','','Remettre le fond de caisse')}${btn('drwEmpty','','Vider le tiroir','r')}</div></div>
+  <div class="sec"><b>Contenu du tiroir (ajuster)</b><table>${(s.den||[]).map(([d,n])=>`<tr><td>${d>=1?d+' €':Math.round(d*100)+' c'}</td><td class="n"><button class="fb" data-f="drwSub" data-v="${d}">−</button> <b style="display:inline-block;min-width:2rem;text-align:center">${n}</b> <button class="fb" data-f="drwAdd" data-v="${d}">+</button></td></tr>`).join('')}</table></div>
+  <div class="sec"><b>Bilan de caisse</b>${s.bil?bilan(s.bil):''}</div></div>`;
+ else if(TAB==='expl')h+=`<div class="card"><div class="sec"><b>Trafic</b><div class="segs">${btn('traf','b','Retard +3 min')}${btn('traf','l','Avance −2 min')}${btn('traf','g',s.gps?'Couper le GPS':'Rétablir le GPS')}${btn('traf','r',s.radio?'Couper la radio':'Rétablir la radio')}${btn('stop','','🔴 Bouton STOP voyageur')}${s.alarm?btn('alarmOff','','Lever l’alarme','r'):''}${s.phonie?btn('phonieOff','','Acquitter la phonie'):''}</div></div>
+  <div class="sec"><b>Message du PCC</b><div class="segs">${PCC.map(([v,l])=>btn('pcc',v,l)).join('')}${btn('call','','📞 Appel phonie','p')}</div>
+   <div class="row"><input class="fin" id="inPcc" placeholder="Message libre au conducteur"><button class="fb p" data-pcc="1">Envoyer</button></div></div>
   <div class="sec"><b>Heure</b>${seg('realTime',[[true,'Réelle'],[false,'Simulée']],c.realTime)}</div>
   <div class="sec"><b>Vitesse de simulation</b>${seg('speed',[[1,'×1'],[10,'×10'],[30,'×30']],c.speed)}</div>
   <div class="sec"><b>Progression entre arrêts</b>${seg('auto',[[false,'Manuelle'],[true,'Automatique']],c.auto)}</div></div>`;
@@ -204,14 +211,19 @@ function paint(){paintDot();const M=$('main');
   <div class="sec"><b>Le voyageur présente au valideur</b><div class="segs">${CARDS.map(([v,l],i)=>btn('card',v,'<b>C'+(i+1)+'</b> · '+l)).join('')}</div></div></div>`;
  else h+=`<div class="card"><div class="sec"><b>Bouton « Formateur » sur la tablette</b>${seg('hideF',[[false,'Visible'],[true,'Masqué']],!!c.hideF)}<p class="fn">Masqué : appui long 3 s sur « PUPITRE CONDUCTEUR » pour le rouvrir.</p></div>
   <div class="sec"><b>Code formateur sur la tablette</b><div class="row"><input class="fin" id="inCode" inputmode="numeric" maxlength="6" value="${esc(c.code)}" placeholder="vide = aucun"><button class="fb p" data-in="code" data-src="inCode">Envoyer</button></div></div>
-  <div class="sec"><b>Session</b><div class="segs"><button class="fb r" data-reset="1">${confirmReset?'Confirmer : tout remettre à zéro':'↺ Nouvelle session (pupitre éteint)'}</button><button class="fb" data-unlink="1">Déconnecter ce téléphone</button></div></div>
+  <div class="sec"><b>Bilan de l’élève actuel</b>${s.bil?bilan(s.bil):''}</div>
+  <div class="sec"><b>Passer à un autre élève</b><div class="segs"><button class="fb r" data-reset="1">${confirmReset===1?'Confirmer : nouvel élève, tout remettre à zéro':'👤 Nouvel élève'}</button></div><p class="fn">Éteint le pupitre et remet à zéro : prise de service, ventes, statistiques, messages, alarme, client, tiroir-caisse (fond de caisse réglé) et ticket affiché. Les réglages et la liaison avec la tablette sont conservés.</p></div>
+  <div class="sec"><b>Réglages par défaut</b><div class="segs"><button class="fb r" data-cfgreset="1">${confirmReset===2?'Confirmer : réglages par défaut + nouvel élève':'⚙ Remettre les réglages par défaut'}</button></div></div>
+  <div class="sec"><b>Liaison</b><div class="segs"><button class="fb" data-unlink="1">Déconnecter ce téléphone</button></div></div>
   <p class="fn">Écran de la tablette maintenu allumé : ${s.awake?'oui':'à confirmer (toucher la tablette une fois)'}.</p></div>`;
  const y=scrollY;M.innerHTML=h;scrollTo(0,y)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;confirmReset=0;paint();return}
  const f=e.target.closest('[data-f]');if(f){if(send({t:'f',f:f.dataset.f,v:f.dataset.v,k:f.dataset.k})){f.style.opacity=.5;setTimeout(()=>f.style.opacity='',300);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}return}
  const i=e.target.closest('[data-in]');if(i){send({t:'in',k:i.dataset.in,v:$(i.dataset.src).value});toast('Envoyé');return}
  if(e.target.closest('[data-cli]')){const v=$('inCli').value.trim();if(v){send({t:'f',f:'clientTxt',v});toast('Client affiché')}return}
- if(e.target.closest('[data-reset]')){if(!confirmReset){confirmReset=1;paint();setTimeout(()=>{confirmReset=0;paint()},4000)}else{confirmReset=0;send({t:'f',f:'reset'});toast('Session réinitialisée')}return}
+ if(e.target.closest('[data-reset]')){if(confirmReset!==1){confirmReset=1;paint();setTimeout(()=>{if(confirmReset===1){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'newStudent'});toast('Nouvel élève : tout est remis à zéro')}return}
+ if(e.target.closest('[data-cfgreset]')){if(confirmReset!==2){confirmReset=2;paint();setTimeout(()=>{if(confirmReset===2){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'cfgReset'});toast('Réglages par défaut')}return}
+ if(e.target.closest('[data-pcc]')){const v=$('inPcc').value.trim();if(v){send({t:'f',f:'pccTxt',v});$('inPcc').value='';toast('Message envoyé')}return}
  if(e.target.closest('[data-unlink]')){try{localStorage.removeItem('saeivLink')}catch(_){}try{mq&&mq.close();dc&&dc.close();pc&&pc.close()}catch(_){}mq=dc=pc=null;ST=null;phase='intro';paint()}});
 const h=new URLSearchParams(location.hash.slice(1)),O=h.get('o'),R=h.get('r'),K=h.get('k');
 if(O||R){history.replaceState(null,'',location.pathname);start(O,R,K)}

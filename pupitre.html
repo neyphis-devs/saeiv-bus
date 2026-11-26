@@ -793,7 +793,18 @@ function doF(f,v,k){
  else if(f==='client'){const c=CLIENTS[Math.floor(Math.random()*CLIENTS.length)]();S.client=c.t;if(c.cb){S.cbRes=c.cb}else S.cbRes=CFG.cbRes;if(c.card)A.card(c.card)}
  else if(f==='clientTxt'){S.client=v||null}
  else if(f==='clientOff')S.client=null;
- else if(f==='reset'){freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];$('fm').hidden=true}
+ else if(f==='reset'||f==='newStudent'){freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];$('fm').hidden=true;unlocked=false;if(f==='newStudent')toast('Nouvel élève : session, caisse et statistiques remises à zéro')}
+ else if(f==='cfgReset'){Object.keys(CFG).forEach(k=>{if(k!=='code')CFG[k]=CFG0[k]});saveCfg();freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];applyHide();toast('Réglages par défaut')}
+ else if(f==='alarmOff'){S.alarm=0;toast('Alarme levée')}
+ else if(f==='phonieOff'){S.phonie=0}
+ else if(f==='pccTxt'){if(v){S.msgs.push({id:Date.now(),t:String(v).slice(0,300),time:S.clock,read:S.screen==='msg'});bMsg();toast('Nouveau message PCC')}}
+ else if(f==='annul'){A.annul()}
+ else if(f==='drwToggle'){A.drwOpen()}
+ else if(f==='drwEmpty'){S.drw={};DEN.forEach(d=>S.drw[d]=0);S.tray={};toast('Tiroir vidé')}
+ else if(f==='drwAdd'){const d=+v;S.drw[d]=(S.drw[d]||0)+1}
+ else if(f==='drwSub'){const d=+v;S.drw[d]=Math.max(0,(S.drw[d]||0)-1)}
+ else if(f==='cancelPay'){if(S.pay)A.cancelSale()}
+ else if(f==='cbForce'){if(S.pay&&S.pay.mode==='cb')A.cbTap()}
  else if(f==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(_){}}
  else if(f==='close'){$('fm').hidden=true;unlocked=false}
  else if(f==='pair'){$('fm').hidden=true;RC.pair()}
@@ -854,6 +865,9 @@ function snap(){const C=S.course,P=S.pay,o=SCR[S.screen]();
  return{scr:S.screen,tit:o.t,mat:S.mat,svc:S.svcNo,clk:hm(S.clock),
   line:C?{n:C.L.n,col:C.L.col,fg:C.L.fg,dest:C.dest,stop:(S.phase==='roule'&&C.st[S.si+1]?C.st[S.si+1]:C.st[S.si]).n,ph:S.phase,d:S.started?Math.round(delay()):null}:null,
   pay:P?{m:P.mode,st:P.st||'',recu:P.recu||0,due:P.due||0,tray:sumOf(S.tray)}:null,tot:cartTotal(),drw:drwTotal(),drwOpen:!!S.drwOpen,
+  bil:(()=>{const J=S.journal.filter(j=>!j.ann);const ca=x=>Math.round(J.filter(j=>x(j)).reduce((a,j)=>a+j.tot,0)*100)/100;const esp=ca(j=>j.mode==='esp');const th=Math.round((sumOf(drwInit())+esp)*100)/100;
+   return{n:J.length,ann:S.journal.length-J.length,ca:ca(j=>true),esp,cb:ca(j=>j.mode==='cb'),grt:J.filter(j=>j.mode==='grt').length,th,ec:Math.round((drwTotal()-th)*100)/100,vals:S.vals.length,valsKo:S.vals.filter(v=>v.r!=='ok').length}})(),
+  den:DEN.map(d=>[d,S.drw[d]||0]),
   cfg:CFG,stat:{v:STAT.ventes,e:STAT.errR,log:STAT.log.slice(-3)},client:S.client,gps:S.gps,radio:S.radio,alarm:S.alarm,phonie:S.phonie,stopReq:S.stopReq,
   last:S.journal.slice(-4).reverse().map(j=>({n:j.n,t:hm(j.time),it:j.items.map(x=>(x.q>1?x.q+'× ':'')+x.n).join(', '),m:j.mode,tot:j.tot,recu:j.recu,ren:j.rendu,ann:!!j.ann})),
   val:S.valRes,closed:S.closed,awake:AWAKE.ok}}
