@@ -410,6 +410,18 @@ function MQ(room,keyB,me,onMsg,onState){
 const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
+/* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
+const UPD=(()=>{const B='1795702077';let busyT=null,bar=null;
+ const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
+ async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
+  try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}
+ function banner(v){if(!bar){bar=document.createElement('button');bar.style.cssText='position:fixed;left:50%;bottom:.8rem;transform:translateX(-50%);z-index:99999;background:#0a5cad;color:#fff;border:0;border-radius:.8rem;padding:.7rem 1.1rem;font:700 1rem system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)';bar.onclick=()=>go(v);document.body.appendChild(bar)}bar.textContent='Nouvelle version disponible : mettre à jour'}
+ async function check(){if(B==='1795702077')return;try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});const j=await r.json();
+   if(j&&j.v&&j.v!==B){if(!busy())go(j.v);else{banner(j.v);clearTimeout(busyT);busyT=setTimeout(check,15000)}}}catch(e){}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+ addEventListener('online',check);setInterval(check,60000);setTimeout(check,1500);
+ return{check,B}})();
 
 {
 /* ================= DONNÉES (fictives) ================= */
@@ -879,7 +891,8 @@ function pushState(force){if(!RC.on)return;const s=snap(),j=JSON.stringify(s);if
 setInterval(()=>pushState(false),1000);setInterval(()=>pushState(true),4000);
 {const _r=render;render=()=>{_r();const d=$('rcDot');if(d){d.className='rcdot '+RC.st;d.title=RC.state()}}}
 {const lab=document.querySelector('.dev-top span');let t;lab.addEventListener('pointerdown',()=>{t=setTimeout(()=>{openF();beep(900,.05)},3000)});['pointerup','pointerleave','pointercancel'].forEach(ev=>lab.addEventListener(ev,()=>clearTimeout(t)))}
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.updBusy=()=>S.screen!=='off'&&S.screen!=='boot';
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 
 }
 </script>
