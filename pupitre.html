@@ -411,7 +411,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1795702456';let busyT=null,bar=null;
+const UPD=(()=>{const B='1795702582';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -848,7 +848,6 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
  const err=m=>ui(`<div class="pt">Connexion du formateur</div><p class="perr">${m}</p><div class="prow"><button class="fb" data-p2="cancel">Fermer</button><button class="fb p" data-p2="retry">Réessayer</button></div>`);
  async function pair(){close();st='wait';ui('<div class="pt">Connexion du formateur</div><p>Préparation de la caméra…</p>');
   if(!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection){err('Cette fonction demande la version en ligne de la page (adresse https), ouverte au moins une fois avec internet. Voir le guide de mise en ligne.');return}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAMF},audio:false})}catch(e){stream=null}
   const room=B64U(RND(9)),kb=RND(16);
   mq=MQ(room,[...kb],'t',m=>{if(m.t==='hi'&&st!=='on'||(m.t==='hi'&&via!=='dc')){linked('mq')}handle(m)},ok=>{if(!ok&&via==='mq'&&!(dc&&dc.readyState==='open')){st='lost';toast('📱 Liaison internet perdue');render()}});
   pc=new RTCPeerConnection({iceServers:[]});dc=pc.createDataChannel('saeiv',{ordered:true});wire(dc);
@@ -857,13 +856,18 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   const code=SIG.pack(pc.localDescription.sdp);
   if(!code.split('~')[4]){err('Aucune adresse réseau trouvée : la tablette n’est connectée à aucun Wi-Fi. Connecte-la au partage de connexion de l’iPhone.');return}
   const url=new URL('formateur.html',location.href).href.split('#')[0]+'#o='+encodeURIComponent(code)+'&r='+room+'&k='+B64U(kb);
-  ui(`<div class="pt">Connexion du formateur</div><div class="pgrid"><div><ol class="pst"><li>iPhone : partage de connexion activé, tablette connectée dessus.</li><li>Scanne ce QR code avec l’<b>appareil photo de l’iPhone</b>, puis ouvre le lien.</li><li>C’est tout : la connexion se fait toute seule (5G ou Wi-Fi). <small>Seulement si elle n’aboutit pas au bout de quelques secondes, l’iPhone affiche un second QR code à montrer à la caméra de la tablette.</small></li></ol><canvas id="pq"></canvas></div>
-   <div><div class="pcam"><video id="pv" autoplay playsinline muted></video><span id="pscan">${'BarcodeDetector'in window?'Lecture du QR de l’iPhone…':'Lecture automatique indisponible : saisir le code ci-dessous'}</span></div>
-   <button class="fb" data-p2="flip">↺ Changer de caméra</button><details class="pman"><summary>Saisir le code à la main</summary><textarea id="pcode" placeholder="Code affiché sous le QR de l’iPhone"></textarea><button class="fb p" data-p2="manual">Valider le code</button></details></div></div>
-   <p class="fn" id="pdiag" style="font-size:.8rem;opacity:.8"></p><div class="prow"><button class="fb" data-p2="cancel">Annuler</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}e.textContent='Relais internet : '+(mq?mq.diag():'—')+' · version v'+UPD.B.slice(-5)},1000);
-  QR.draw($('pq'),url,5);const v=$('pv');if(stream)v.srcObject=stream;else $('pscan').textContent='Caméra non autorisée : liaison par internet uniquement (ou saisir le code).';
-  if(stream&&'BarcodeDetector'in window){let bd;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}
-   if(bd)scanT=setInterval(async()=>{if(v.readyState<2)return;try{const r=await bd.detect(v);const t=r.map(x=>x.rawValue).find(x=>/^SAEIV1:/.test(x));if(t)answer(t.slice(7))}catch(e){}},350)}}
+  ui(`<div class="pt">Connexion du formateur</div><div class="pgrid"><div><ol class="pst"><li>Active le partage de connexion de l’iPhone et connecte la tablette dessus.</li><li>Scanne ce QR code avec l’<b>appareil photo de l’iPhone</b>, puis ouvre le lien.</li><li>C’est tout : la connexion se fait toute seule.</li></ol><canvas id="pq"></canvas></div>
+   <div><p class="fn" id="pdiag" style="font-size:.85rem"></p><div id="pcamw"><button class="fb" data-p2="cam">📷 Pas d’internet ? Lire le QR du téléphone</button></div><details class="pman"><summary>Saisir le code à la main</summary><textarea id="pcode" placeholder="Code affiché sous le QR de l’iPhone"></textarea><button class="fb p" data-p2="manual">Valider le code</button></details></div></div>
+   <div class="prow"><button class="fb" data-p2="cancel">Annuler</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}e.textContent='Relais internet : '+(mq?mq.diag():'—')+' · version v'+UPD.B.slice(-5)},1000);
+  QR.draw($('pq'),url,5)}
+ async function camOn(){const w=$('pcamw');if(!w)return;stopCam();
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAMF},audio:false})}catch(e){stream=null}
+  w.innerHTML='<div class="pcam"><video id="pv" autoplay playsinline muted></video><span id="pscan"></span></div><button class="fb" data-p2="flip">↺ Changer de caméra</button>';
+  const v=$('pv');if(!stream){$('pscan').textContent='Caméra non autorisée : saisir le code à la main.';return}
+  v.srcObject=stream;let bd=null;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  if(!bd){$('pscan').textContent='Lecture automatique indisponible : saisir le code à la main.';return}
+  $('pscan').textContent='Montre le QR code de l’iPhone à la caméra…';
+  scanT=setInterval(async()=>{if(v.readyState<2)return;try{const r=await bd.detect(v);const t=r.map(x=>x.rawValue).find(x=>/^SAEIV1:/.test(x));if(t)answer(t.slice(7))}catch(e){}},350)}
  async function answer(code){if(!pc||pc.remoteDescription)return;clearInterval(scanT);
   try{await pc.setRemoteDescription({type:'answer',sdp:SIG.unpack(code.trim())});const s=$('pscan');if(s)s.textContent='Code lu : connexion…';beep(1500,.06,2)}catch(e){err('Code de l’iPhone non valide. Recommence l’appairage.')}}
  function linked(w){const first=st!=='on';st='on';via=w;stopCam();ui('');if(first){toast('📱 Formateur connecté ('+(w==='dc'?'Wi-Fi direct':'internet')+')');beep(1320,.08,2)}render();pushState(true)}
@@ -872,10 +876,10 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   c.onclose=()=>{if(st==='on'&&via==='dc'){if(mq&&mq.ok){via='mq'}else{st='lost';toast('📱 Formateur déconnecté')}render()}};
   c.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}handle(m)}}
  const send=o=>{if(dc&&dc.readyState==='open'){try{dc.send(JSON.stringify(o));return}catch(e){}}if(mq)mq.send(o)};
- return{pair,answer,close,send,stopCam,state:()=>lab[st],get on(){return st==='on'},get st(){return st},get via(){return via}}})();
+ return{pair,cam:camOn,answer,close,send,stopCam,state:()=>lab[st],get on(){return st==='on'},get st(){return st},get via(){return via}}})();
 let CAMF='user';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-p2]');if(!b)return;const a=b.dataset.p2;
- if(a==='cancel')RC.close();else if(a==='retry')RC.pair();else if(a==='flip'){CAMF=CAMF==='user'?'environment':'user';RC.pair()}else if(a==='manual')RC.answer(($('pcode').value||'').replace(/^SAEIV1:/,''))});
+ if(a==='cancel')RC.close();else if(a==='retry')RC.pair();else if(a==='flip'){CAMF=CAMF==='user'?'environment':'user';RC.cam()}else if(a==='cam')RC.cam()else if(a==='manual')RC.answer(($('pcode').value||'').replace(/^SAEIV1:/,''))});
 function snap(){const C=S.course,P=S.pay,o=SCR[S.screen]();
  return{scr:S.screen,tit:o.t,mat:S.mat,svc:S.svcNo,clk:hm(S.clock),
   line:C?{n:C.L.n,col:C.L.col,fg:C.L.fg,dest:C.dest,stop:(S.phase==='roule'&&C.st[S.si+1]?C.st[S.si+1]:C.st[S.si]).n,ph:S.phase,d:S.started?Math.round(delay()):null}:null,
