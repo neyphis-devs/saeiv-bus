@@ -1,0 +1,47 @@
+PUPITRE SAEIV BUS + TELECOMMANDE FORMATEUR (iPhone)
+====================================================
+
+A FAIRE UNE SEULE FOIS : mettre ces fichiers en ligne sur GitHub Pages
+---------------------------------------------------------------------
+1. Sur github.com (connecte a ton compte) : bouton "+" > "New repository".
+   Nom : saeiv-bus   -   Public   -   "Create repository".
+2. Dans le depot : "Add file" > "Upload files". Glisse TOUS les fichiers
+   de ce dossier (pas le dossier lui-meme), puis "Commit changes".
+3. "Settings" > "Pages" > Source : "Deploy from a branch",
+   Branch : "main" / "(root)" > "Save".
+4. Apres 1 a 2 minutes, le site est a l'adresse :
+      https://TON-PSEUDO.github.io/saeiv-bus/
+
+PREPARER LES APPAREILS (avec internet)
+--------------------------------------
+- Tablette Android (Chrome) : ouvrir
+      https://TON-PSEUDO.github.io/saeiv-bus/pupitre.html
+  Menu ... > "Ajouter a l'ecran d'accueil" (ou "Installer l'application").
+  Autoriser la camera quand Chrome le demande.
+- iPhone (Safari) : ouvrir
+      https://TON-PSEUDO.github.io/saeiv-bus/formateur.html
+  Bouton Partager > "Sur l'ecran d'accueil" (facultatif).
+  IMPORTANT : rouvrir cette page dans Safari au moins une fois par semaine
+  avec internet, sinon iOS efface la copie hors ligne.
+
+DANS LE BUS
+-----------
+1. iPhone : Reglages > Partage de connexion : active.
+2. Tablette : se connecter au Wi-Fi de l'iPhone, ouvrir le Pupitre.
+3. Tablette : Formateur > Session > "Connecter le telephone du formateur".
+4. iPhone : scanner le QR code avec l'APPAREIL PHOTO, ouvrir le lien.
+   - Avec la 5G : la liaison se fait toute seule (internet, chiffree).
+   - Sans internet : l'iPhone affiche un QR code, le montrer a la camera
+     de la tablette (liaison Wi-Fi directe).
+5. Le point vert en haut du pupitre indique que la telecommande est reliee.
+   Option : Session > Bouton Formateur "Masque" (appui long 3 s sur
+   "PUPITRE CONDUCTEUR" pour le rouvrir).
+
+L'ecran de la tablette reste allume tant que la page est ouverte
+(toucher l'ecran une fois apres l'ouverture).
+
+TICKETS NUMEROTES : a chaque vente, la tablette affiche "N° xx" :
+prendre le ticket correspondant sur la planche imprimee. Les cartes
+C1 a C13 correspondent aux boutons "Voyageurs" de la telecommande.
+
+Donnees, reseau et tarifs factices : support de formation.
