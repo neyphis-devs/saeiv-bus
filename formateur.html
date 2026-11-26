@@ -119,24 +119,27 @@ const AWAKE=(()=>{let wl=null,vid=null;const VID='data:video/mp4;base64,AAAAIGZ0
  return{get ok(){return!!wl||!!(vid&&!vid.paused)}}})();
 /* Relais internet chiffré (MQTT sur WebSocket, brokers publics) — utilisé quand les deux appareils ont internet */
 function MQ(room,keyB,me,onMsg,onState){
- const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://broker.hivemq.com:8884/mqtt'];
- const te=new TextEncoder(),td=new TextDecoder();let ws=null,ok=false,ping=null,key=null,bi=0,dead=false,rt=null;
+ const BROKERS=[['EMQX','wss://broker.emqx.io:8084/mqtt'],['HiveMQ','wss://broker.hivemq.com:8884/mqtt'],['Mosquitto','wss://test.mosquitto.org:8081/mqtt'],['Eclipse','wss://mqtt.eclipseprojects.io:443/mqtt']];
+ const te=new TextEncoder(),td=new TextDecoder();let key=null,dead=false,was=false;const seen=new Set();
  const str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
  const rl=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
  const pkt=(h,body)=>new Uint8Array([h,...rl(body.length),...body]);
  const myT=`saeiv/${room}/${me}`,otT=`saeiv/${room}/${me==='t'?'f':'t'}`;
- function connect(){if(dead)return;try{ws=new WebSocket(BROKERS[bi%BROKERS.length],'mqtt')}catch(e){retry();return}ws.binaryType='arraybuffer';
-  const to=setTimeout(()=>{if(!ok)try{ws.close()}catch(e){}},7000);
-  ws.onopen=()=>ws.send(pkt(0x10,[...str('MQTT'),4,2,0,30,...str('sv'+me+Math.random().toString(36).slice(2,12))]));
+ const C=BROKERS.map(([n,u])=>({n,u,ws:null,ok:false,st:'…',ping:null,rt:null}));
+ const upd=()=>{const a=C.some(c=>c.ok);if(a!==was){was=a;onState(a)}};
+ function connect(c){if(dead)return;c.st='connexion…';try{c.ws=new WebSocket(c.u,'mqtt')}catch(e){c.st='erreur';retry(c);return}const ws=c.ws;ws.binaryType='arraybuffer';
+  const to=setTimeout(()=>{if(!c.ok){c.st='délai dépassé';try{ws.close()}catch(e){}}},9000);
+  ws.onopen=()=>{c.st='ouvert…';ws.send(pkt(0x10,[...str('MQTT'),4,2,0,30,...str('sv'+me+Math.random().toString(36).slice(2,12))]))};
   ws.onmessage=e=>{const a=new Uint8Array(e.data);let i=0;while(i<a.length){const h=a[i];let m=1,n=0,j=i+1,d;do{d=a[j++];n+=(d&127)*m;m*=128}while(d&128);const b=a.slice(j,j+n);i=j+n;const t=h>>4;
-   if(t===2){if(b[1]===0){clearTimeout(to);ws.send(pkt(0x82,[0,1,...str(otT),0]));ok=true;onState(true);clearInterval(ping);ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},20000)}}
+   if(t===2){if(b[1]===0){clearTimeout(to);ws.send(pkt(0x82,[0,1,...str(otT),0]));c.ok=true;c.st='OK';upd();clearInterval(c.ping);c.ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},20000)}else c.st='refusé'}
    else if(t===3){const tl=b[0]<<8|b[1];let p=2+tl;if((h>>1)&3)p+=2;dec(b.slice(p))}}};
-  ws.onclose=()=>{clearTimeout(to);clearInterval(ping);if(ok){ok=false;onState(false)}bi++;retry()};ws.onerror=()=>{}}
- function retry(){if(dead)return;clearTimeout(rt);rt=setTimeout(connect,2500)}
- async function dec(pl){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:pl.slice(0,12)},key,pl.slice(12));onMsg(JSON.parse(td.decode(pt)))}catch(e){}}
- async function send(o){if(!ok||!key)return false;try{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o))));ws.send(pkt(0x30,[...str(myT),...iv,...ct]));return true}catch(e){return false}}
- if(window.crypto&&crypto.subtle)crypto.subtle.importKey('raw',new Uint8Array(keyB),'AES-GCM',false,['encrypt','decrypt']).then(k=>{key=k;connect()}).catch(()=>{});
- return{send,close(){dead=true;clearTimeout(rt);clearInterval(ping);try{ws&&ws.close()}catch(e){}},get ok(){return ok}}}
+  ws.onclose=()=>{clearTimeout(to);clearInterval(c.ping);const w=c.ok;c.ok=false;if(w)upd();if(c.st==='OK'||c.st==='ouvert…'||c.st==='connexion…')c.st='fermé';retry(c)};ws.onerror=()=>{if(!c.ok)c.st='erreur'}}
+ function retry(c){if(dead)return;clearTimeout(c.rt);c.rt=setTimeout(()=>connect(c),3000)}
+ async function dec(pl){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:pl.slice(0,12)},key,pl.slice(12));const o=JSON.parse(td.decode(pt));if(o&&o._i){if(seen.has(o._i))return;seen.add(o._i);if(seen.size>400){const f=seen.values().next().value;seen.delete(f)}delete o._i}onMsg(o)}catch(e){}}
+ async function send(o){const live=C.filter(c=>c.ok);if(!live.length||!key)return false;try{o={...o,_i:Math.random().toString(36).slice(2,12)};const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o))));const p=pkt(0x30,[...str(myT),...iv,...ct]);live.forEach(c=>{try{c.ws.send(p)}catch(e){}});return true}catch(e){return false}}
+ if(window.crypto&&crypto.subtle)crypto.subtle.importKey('raw',new Uint8Array(keyB),'AES-GCM',false,['encrypt','decrypt']).then(k=>{key=k;C.forEach(connect)}).catch(()=>{});
+ else C.forEach(c=>c.st='crypto indisponible');
+ return{send,close(){dead=true;C.forEach(c=>{clearTimeout(c.rt);clearInterval(c.ping);try{c.ws&&c.ws.close()}catch(e){}})},get ok(){return was},diag:()=>C.map(c=>c.n+' : '+c.st).join(' · ')}}
 const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
@@ -159,7 +162,7 @@ async function start(O,R,K){phase='pair';pairT=Date.now();paint();
   pc.ondatachannel=e=>{dc=e.channel;dc.onopen=()=>{via='dc';send({t:'hi'});toast('Liaison Wi-Fi directe établie');paint()};dc.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(_){}};dc.onclose=()=>{via=mq&&mq.ok?'mq':'';paint()}};
   await pc.setRemoteDescription({type:'offer',sdp:SIG.unpack(O)});await pc.setLocalDescription(await pc.createAnswer());await SIG.gathered(pc);
   ANS='SAEIV1:'+SIG.pack(pc.localDescription.sdp);paint()}catch(e){ANS='';paint()}}}
-setInterval(()=>{if(phase==='pair'&&ANS&&Date.now()-pairT>7000){paint()}if(phase==='main'||phase==='pair'){if(Date.now()-last>6000)(dc&&dc.readyState==='open'||mq&&mq.ok)&&send({t:'hi'});paintDot()}},2000);
+setInterval(()=>{if(phase==='pair'){paint()}if(phase==='main'||phase==='pair'){if(Date.now()-last>6000)(dc&&dc.readyState==='open'||mq&&mq.ok)&&send({t:'hi'});paintDot()}},2000);
 function linkState(){const age=Date.now()-last;if(phase==='intro')return['','Non connecté'];if(ST&&age<9000)return['on','Connecté · '+(dc&&dc.readyState==='open'?'Wi-Fi direct':'internet')];if(ST)return['lost','Liaison perdue'];return['wait','Connexion…']}
 function paintDot(){const[c,t]=linkState(),d=$('dot');d.className='dot '+c;d.textContent=t}
 const bilan=b=>`<table><tr><td>Ventes</td><td class="n"><b>${b.n}</b>${b.ann?' (+'+b.ann+' annulée'+(b.ann>1?'s':'')+')':''}</td></tr><tr><td>Chiffre d’affaires</td><td class="n"><b>${eur(b.ca)}</b></td></tr><tr><td>Espèces</td><td class="n">${eur(b.esp)}</td></tr><tr><td>Carte bancaire</td><td class="n">${eur(b.cb)}</td></tr><tr><td>Titres gratuits</td><td class="n">${b.grt}</td></tr><tr><td>Tiroir théorique · réel</td><td class="n">${eur(b.th)} · ${eur(s0().drw)}</td></tr><tr><td>Écart de caisse</td><td class="n"><b style="color:${Math.abs(b.ec)<.005?'var(--ok)':'var(--ko)'}">${b.ec>0?'+':''}${eur(b.ec)}</b></td></tr><tr><td>Erreurs de rendu</td><td class="n"><b style="color:${s0().stat.e?'var(--ko)':'inherit'}">${s0().stat.e}</b></td></tr><tr><td>Validations · refusées</td><td class="n">${b.vals} · ${b.valsKo}</td></tr></table>`;
@@ -168,8 +171,8 @@ const seg=(k,opts,cur)=>`<div class="segs">${opts.map(([v,l])=>`<button class="f
 const btn=(f,v,l,c='')=>`<button class="fb ${c}" data-f="${f}" data-v="${esc(v)}">${l}</button>`;
 function paint(){paintDot();const M=$('main');
  if(phase==='intro'){M.innerHTML=`<div class="card"><h2>Relier ce téléphone à la tablette</h2><ol class="steps"><li>Active le <b>partage de connexion</b> de l’iPhone et connecte la tablette dessus.</li><li>Sur la tablette : <b>⚙ Formateur › Session › Connecter le téléphone du formateur</b>.</li><li>Scanne le QR code affiché avec l’<b>appareil photo de l’iPhone</b> et ouvre le lien.</li><li>C’est connecté tout seul. Seulement si ça n’aboutit pas (pas de 5G), l’iPhone affiche un QR code à montrer à la caméra de la tablette.</li></ol></div>`;return}
- if(phase==='pair'){M.innerHTML=`<div class="card"><h2>Connexion à la tablette…</h2><p class="fn">${Date.now()-pairT>7000?'La connexion automatique n’a pas abouti. Montre ce QR code à la caméra de la tablette (liaison directe, sans internet).':'Patiente quelques secondes : la connexion se fait toute seule.'}</p></div>
-  ${ANS&&Date.now()-pairT>7000?`<div class="card"><div class="qrw"><canvas id="aq"></canvas></div><details style="margin-top:.5rem"><summary class="fn">Code à saisir à la main</summary><div class="code">${esc(ANS)}</div></details></div>`:'<div class="card"><p class="fn">Préparation du QR code…</p></div>'}`;
+ if(phase==='pair'){M.innerHTML=`<div class="card"><h2>Connexion à la tablette…</h2><p class="fn" style="word-break:break-word">Relais internet : ${mq?esc(mq.diag()):'aucun (lien sans relais)'}</p><p class="fn">${Date.now()-pairT>7000?'La connexion automatique n’a pas abouti. Montre ce QR code à la caméra de la tablette (liaison directe, sans internet).':'Patiente quelques secondes : la connexion se fait toute seule.'}</p></div>
+  ${ANS&&Date.now()-pairT>7000?`<div class="card"><div class="qrw"><canvas id="aq"></canvas></div><details style="margin-top:.5rem"><summary class="fn">Code à saisir à la main</summary><div class="code">${esc(ANS)}</div></details></div>`:`<div class="card"><p class="fn">${Date.now()-pairT>7000?'Liaison directe impossible sur ce téléphone : il reste le relais internet ci-dessus.':'Préparation du QR code…'}</p></div>`}`;
   if(ANS)QR.draw($('aq'),ANS,6);return}
  const s=ST;if(!s)return;const c=s.cfg||{};const P=s.pay;
  const tabs=[['live','Direct'],['pay','Paiement'],['caisse','Caisse'],['expl','Exploitation'],['voy','Voyageurs'],['sess','Session']];
