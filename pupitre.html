@@ -249,7 +249,7 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 /* boutons haut */
 .topbtns{display:flex;gap:.35rem}
 .topbtns button{border:0;border-radius:.6rem;background:rgba(20,32,43,.82);color:#fff;font:700 .85rem "TS Cond",sans-serif;min-height:2.6rem;padding:.2rem .8rem}
-.dev-top{gap:.6rem}.topbtns button{min-height:2.3rem;background:#3d454d}
+.dev-top{gap:.6rem;flex-wrap:nowrap!important;justify-content:flex-start}.dev-top .leds{flex:1;text-align:center}.topbtns{margin-left:auto;flex:none}.dev-top>span:first-child{white-space:nowrap}.topbtns button{min-height:2rem;padding:.1rem .6rem;background:#3d454d}
 /* formateur */
 .fm{position:fixed;inset:0;z-index:40;background:rgba(10,16,22,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
 .fm[hidden]{display:none}
@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032256';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032394';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
