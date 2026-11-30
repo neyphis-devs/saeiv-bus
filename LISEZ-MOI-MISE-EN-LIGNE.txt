@@ -1,4 +1,4 @@
-PUPITRE SAEIV BUS + TELECOMMANDE FORMATEUR (iPhone)
+PUPITRE SAEIV BUS + TELECOMMANDE FORMATEUR
 ====================================================
 
 A FAIRE UNE SEULE FOIS : mettre ces fichiers en ligne sur GitHub Pages
