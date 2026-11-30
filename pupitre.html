@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032085';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032205';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -806,7 +806,7 @@ function paintF(){return;document.querySelectorAll('#fTabs button').forEach(b=>b
  else if(FT==='voy')h=`<div class="fsec"><b>Client simulé (affiché au conducteur)</b><div class="segs"><button class="fb p" data-f="client">🎲 Client au hasard</button>${S.client?'<button class="fb" data-f="clientOff">Effacer</button>':''}</div>${S.client?`<p class="fn">${esc(S.client)}</p>`:''}</div>
   <div class="fsec"><b>Le voyageur présente au valideur</b><div class="segs">${CARDS.map((c,i)=>`<button class="fb" data-f="card" data-v="${c.id}"><b>C${i+1}</b> · ${c.n}</button>`).join('')}</div></div>`;
  else h=`<div class="fsec"><b>Session</b><div class="segs"><button class="fb" data-f="reset">↺ Nouvelle session (pupitre éteint)</button><button class="fb" data-f="fs">Plein écran</button></div></div>
-  <div class="fsec"><b>Télécommande formateur (iPhone)</b><div class="segs"><button class="fb p" data-f="pair">📱 Connecter le téléphone du formateur</button></div><p class="fn">${RC.state()}</p></div>
+  <div class="fsec"><b>Télécommande formateur (téléphone)</b><div class="segs"><button class="fb p" data-f="pair">📱 Connecter le téléphone du formateur</button></div><p class="fn">${RC.state()}</p></div>
   <div class="fsec"><b>Bouton « Formateur » sur la tablette</b>${seg('hideF',[[false,'Visible'],[true,'Masqué']],!!CFG.hideF)}<p class="fn">Masqué : appui long de 3 secondes sur « PUPITRE CONDUCTEUR » pour rouvrir ce panneau.</p></div>
   <div class="fsec"><b>Code formateur (vide = pas de code)</b><input class="fin" data-in="code" maxlength="6" inputmode="numeric" value="${esc(CFG.code)}"><p class="fn">Avec un code, le stagiaire ne peut pas ouvrir ce panneau.</p></div>
   <div class="fsec"><b>Repères</b><p class="fn">Services : 1204 et 1105 (urbain), 2101 (interurbain, billets zonaux), 3012 (scolaire). Matricule libre (4 à 6 chiffres) ou badge.</p></div>`;
@@ -871,14 +871,14 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   const room=B64U(RND(9)),kb=RND(16);
   mq=MQ(room,[...kb],'t',m=>{if(m.t==='hi'&&st!=='on'||(m.t==='hi'&&via!=='dc')){linked('mq')}handle(m)},ok=>{if(!ok&&via==='mq'&&!(dc&&dc.readyState==='open')){st='lost';toast('📱 Liaison internet perdue');render()}});
   pc=new RTCPeerConnection({iceServers:[]});dc=pc.createDataChannel('saeiv',{ordered:true});wire(dc);
-  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='failed'){if(st==='on'&&mq&&mq.ok)return;if(mq&&mq.ok)return;st='lost';err('La liaison directe n’a pas pu s’établir. Vérifie que la tablette est bien connectée au partage de connexion de l’iPhone, puis réessaie.')}else if(s==='disconnected'&&st==='on'){st='lost';toast('📱 Formateur déconnecté');render()}};
+  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==='failed'){if(st==='on'&&mq&&mq.ok)return;if(mq&&mq.ok)return;st='lost';err('La liaison directe n’a pas pu s’établir. Vérifie que la tablette est bien connectée au partage de connexion du téléphone, puis réessaie.')}else if(s==='disconnected'&&st==='on'){st='lost';toast('📱 Formateur déconnecté');render()}};
   await pc.setLocalDescription(await pc.createOffer());await SIG.gathered(pc);
   const code=SIG.pack(pc.localDescription.sdp);
-  if(!code.split('~')[4]){err('Aucune adresse réseau trouvée : la tablette n’est connectée à aucun Wi-Fi. Connecte-la au partage de connexion de l’iPhone.');return}
+  if(!code.split('~')[4]){err('Aucune adresse réseau trouvée : la tablette n’est connectée à aucun Wi-Fi. Connecte-la au partage de connexion du téléphone.');return}
   const url=new URL('formateur.html',location.href).href.split('#')[0]+'#o='+encodeURIComponent(code)+'&r='+room+'&k='+B64U(kb);
   ui(`<div class="phd"><span class="pico">📱</span><div><div class="pt">Connecter le téléphone du formateur</div><div class="psub">Une seule fois, en 3 gestes</div></div></div>
-<div class="pgrid"><div class="pqcard"><canvas id="pq"></canvas><div class="pscan">Scanne avec l’appareil photo de l’iPhone</div></div>
-<div class="pright"><ol class="pst2"><li><i>1</i><span>Active le <b>partage de connexion</b> de l’iPhone et connecte la tablette dessus.</span></li><li><i>2</i><span>Ouvre l’<b>appareil photo</b> de l’iPhone et vise le QR code.</span></li><li><i>3</i><span>Touche le <b>lien</b> qui apparaît : la connexion se fait toute seule.</span></li></ol>
+<div class="pgrid"><div class="pqcard"><canvas id="pq"></canvas><div class="pscan">Scanne avec l’appareil photo du téléphone</div></div>
+<div class="pright"><ol class="pst2"><li><i>1</i><span>Active le <b>partage de connexion</b> du téléphone et connecte la tablette dessus.</span></li><li><i>2</i><span>Ouvre l’<b>appareil photo</b> de l’iPhone et vise le QR code.</span></li><li><i>3</i><span>Touche le <b>lien</b> qui apparaît : la connexion se fait toute seule.</span></li></ol>
 <div class="pstat" id="pdiag"></div></div></div>
 <div class="prow"><button class="fb" data-p2="cancel">Fermer</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}const d=mq?mq.diag():'';const ok=/OK/.test(d);e.className='pstat '+(ok?'ok':'wait');e.innerHTML=(ok?'<b>● Prêt à se connecter</b>':'<b>● Préparation de la liaison…</b>')+'<small>'+d+' · v'+UPD.B.slice(-5)+'</small>'},1000);
   QR.draw($('pq'),url,5)}
@@ -888,10 +888,10 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   const v=$('pv');if(!stream){$('pscan').textContent='Caméra non autorisée : saisir le code à la main.';return}
   v.srcObject=stream;let bd=null;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}
   if(!bd){$('pscan').textContent='Lecture automatique indisponible : saisir le code à la main.';return}
-  $('pscan').textContent='Montre le QR code de l’iPhone à la caméra…';
+  $('pscan').textContent='Montre le QR code du téléphone à la caméra…';
   scanT=setInterval(async()=>{if(v.readyState<2)return;try{const r=await bd.detect(v);const t=r.map(x=>x.rawValue).find(x=>/^SAEIV1:/.test(x));if(t)answer(t.slice(7))}catch(e){}},350)}
  async function answer(code){if(!pc||pc.remoteDescription)return;clearInterval(scanT);
-  try{await pc.setRemoteDescription({type:'answer',sdp:SIG.unpack(code.trim())});const s=$('pscan');if(s)s.textContent='Code lu : connexion…';beep(1500,.06,2)}catch(e){err('Code de l’iPhone non valide. Recommence l’appairage.')}}
+  try{await pc.setRemoteDescription({type:'answer',sdp:SIG.unpack(code.trim())});const s=$('pscan');if(s)s.textContent='Code lu : connexion…';beep(1500,.06,2)}catch(e){err('Code du téléphone non valide. Recommence l’appairage.')}}
  function linked(w){const first=st!=='on';st='on';via=w;stopCam();ui('');if(first){toast('📱 Formateur connecté ('+(w==='dc'?'Wi-Fi direct':'internet')+')');beep(1320,.08,2)}render();pushState(true)}
  function handle(m){if(m.t==='f')doF(m.f,m.v,m.k);else if(m.t==='in'){CFG[m.k]=String(m.v).replace(/\D/g,'');saveCfg();pushState(true)}else if(m.t==='hi')pushState(true)}
  function wire(c){c.onopen=()=>linked('dc');
