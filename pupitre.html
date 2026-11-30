@@ -249,7 +249,7 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 /* boutons haut */
 .topbtns{display:flex;gap:.35rem}
 .topbtns button{border:0;border-radius:.6rem;background:rgba(20,32,43,.82);color:#fff;font:700 .85rem "TS Cond",sans-serif;min-height:2.6rem;padding:.2rem .8rem}
-.dev-top{gap:.6rem;flex-wrap:nowrap!important;justify-content:flex-start}.dev-top .leds{flex:1;text-align:center}.topbtns{margin-left:auto;flex:none}.dev-top>span:first-child{white-space:nowrap}.topbtns button{min-height:2rem;padding:.1rem .6rem;background:#3d454d}
+@media (min-aspect-ratio:1/1){body{position:fixed;inset:0;height:auto}.app{height:100%}}.dev-top{gap:.6rem;flex-wrap:nowrap!important;justify-content:flex-start}.dev-top .leds{flex:1;text-align:center}.topbtns{margin-left:auto;flex:none}.dev-top>span:first-child{white-space:nowrap}.topbtns button{min-height:2rem;padding:.1rem .6rem;background:#3d454d}
 /* formateur */
 .fm{position:fixed;inset:0;z-index:40;background:rgba(10,16,22,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
 .fm[hidden]{display:none}
@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032394';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032728';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -586,10 +586,9 @@ const SCR={
    const pr=I.dest!=null?zPrice(cs.z,C.st[I.dest].z,I.tarif,I.type):null;
    z=`<div class="stitle">Billet zonal · départ ${esc(cs.n)} (Z${cs.z})</div><div class="grid2">${dests.map((s,k)=>B(`${esc(s.n)} <small>Z${s.z}</small>`,'zDest',S.si+1+k,I.dest===S.si+1+k?'sel':'')).join('')||'<p class="note">Terminus : aucune destination.</p>'}</div>
    <div class="row">${Object.entries(TARIFS).map(([k,t])=>B(t.n,'zTar',k,I.tarif===k?'sel':'')).join('')}</div><div class="row">${Object.entries(TYPES).map(([k,t])=>B(t.n,'zTyp',k,I.type===k?'sel':'')).join('')}</div>
-   ${pr?`<div class="row"><span class="grow">${pr.z} zone(s) · <b>${eur(pr.p)}</b></span>${B('Ajouter au panier','zAdd','','ok')}</div>`:''}
-   <div class="stitle">Recharges carte (carte présentée au valideur)</div><div class="grid2">${RECH.map(r=>B(`${r.n}<br><b>${eur(r.p)}</b>`,'addR',r.id)).join('')}</div>`}
+   ${pr?`<div class="row"><span class="grow">${pr.z} zone(s) · <b>${eur(pr.p)}</b></span>${B('Ajouter au panier','zAdd','','ok')}</div>`:''}`}
   const u=(S.skin!=='inter'||!C||!C.L.zones)?`<div class="stitle">Titres à bord</div><div class="grid2">${PROD_U.map(p=>B(`${p.n}<br><b>${eur(p.p)}</b> <small>${p.d}</small>`,'addP',p.id)).join('')}</div>`:'';
-  return{t:'Billettique · Vente',sk:NAV,h:`${!C?'<div class="banner wa">Aucune course : vente impossible</div>':u+z}
+  return{t:'Billettique · Vente',sk:NAV,h:`${!C?'<div class="banner wa">Aucune course : vente impossible</div>':u+z+`<div class="stitle">Recharges carte (carte présentée au valideur)</div><div class="grid2">${RECH.map(r=>B(`${r.n}<br><b>${eur(r.p)}</b>`,'addR',r.id)).join('')}</div>`}
   <div class="stitle">Panier</div>${S.cart.length?`<table class="t">${S.cart.map((x,i)=>`<tr><td>${esc(x.n)}<br><small>${esc(x.d)}</small></td><td class="n">${x.q} ×</td><td class="n">${eur(x.p*x.q)}</td><td>${B('✕','rm',i,'ko')}</td></tr>`).join('')}</table>
   <div class="row"><b class="grow big1">Total ${eur(cartTotal())}</b>${B('Vider','clr')}${B('Encaisser ▶','nav','pay','big ok')}</div>`:'<p class="note">Panier vide.</p>'}`}},
  pay:()=>{const t=cartTotal();return{t:'Encaissement',sk:NAV,h:`<div class="big1">À payer : ${eur(t)}</div>${t===0?B('Valider le titre gratuit','free','','big ok'):`<div class="grid2">${B('💶 Espèces','payCash','','big')}${B('💳 Carte bancaire','payCb','','big')}</div>`}${B('◀ Modifier le panier','nav','sell')}`}},
