@@ -298,7 +298,7 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 <div class="app">
  <section class="left">
   <div class="dev urbain" id="dev">
-   <div class="dev-top"><span>PUPITRE CONDUCTEUR · SAEIV</span><span class="leds" id="leds"></span><span class="rcdot" id="rcDot" title="Télécommande formateur"></span><span class="topbtns"><button id="bFs">⛶ Plein écran</button><button id="bForm">⚙ Formateur</button></span></div>
+   <div class="dev-top"><span>PUPITRE CONDUCTEUR · SAEIV</span><span class="leds" id="leds"></span><span class="rcdot" id="rcDot" title="Télécommande formateur"></span><span class="topbtns"><button id="bFs">⛶ Plein écran</button><button id="bForm">📱 Connexion</button></span></div>
    <div class="dev-body"><div class="sk sk-l" id="skl"></div><div class="scr" id="scr"></div><div class="sk sk-r" id="skr"></div></div>
    <div id="slip"></div>
    <div class="dev-bot"><div class="pad" id="pad"></div>
@@ -317,9 +317,7 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
   <div class="drawer" id="drawer"><div id="drwIn"></div></div>
  </section>
 </div>
-<div class="fm" id="fm" hidden><div class="fbox"><div class="fh"><b>Panneau formateur</b><button class="fb" data-f="close">Fermer ✕</button></div>
- <div id="fTabs"><button data-t="pay" class="on">Paiement CB</button><button data-t="caisse">Caisse</button><button data-t="expl">Exploitation</button><button data-t="voy">Voyageurs</button><button data-t="sess">Session</button></div>
- <div id="fmB"></div></div></div>
+<div id="fm" hidden><div id="fmB"></div></div>
 <div class="pm" id="pair" hidden><div class="pbox" id="pairB"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -411,7 +409,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796030655';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796031723';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -775,9 +773,9 @@ A.clientOff=()=>{S.client=null};
 
 /* ================= MODAL FORMATEUR ================= */
 let FT='pay',unlocked=false;
-function openF(){if(CFG.code&&!unlocked){$('fm').hidden=false;$('fmB').innerHTML=`<div class="fsec"><b>Code formateur</b><input id="fCode" class="fin" inputmode="numeric" type="password" autocomplete="off"><button class="fb p" data-f="unlock">Déverrouiller</button></div>`;return}$('fm').hidden=false;paintF()}
+function openF(){}
 function seg(key,opts,cur){return`<div class="segs">${opts.map(([v,l])=>`<button class="fb ${String(cur)===String(v)?'on':''}" data-f="set" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`}
-function paintF(){document.querySelectorAll('#fTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===FT));let h='';
+function paintF(){return;document.querySelectorAll('#fTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===FT));let h='';
  if(FT==='pay')h=`<div class="fsec"><b>Réponse de la banque au prochain paiement CB</b>${seg('cbRes',[['ok','Acceptée'],['ref','Refusée'],['exp','Carte expirée'],['sol','Provision insuffisante'],['off','Réseau absent']],CFG.cbRes)}</div>
   <div class="fsec"><b>Plafond sans contact</b>${seg('ncl',[[30,'30 €'],[50,'50 €'],[100,'100 €']],CFG.ncl)}</div>
   <div class="fsec"><b>Plafond hors ligne (réseau absent)</b>${seg('off',[[0,'Aucun'],[20,'20 €'],[30,'30 €']],CFG.off)}</div>
@@ -832,9 +830,9 @@ function doF(f,v,k){
  else if(f==='close'){$('fm').hidden=true;unlocked=false}
  else if(f==='pair'){$('fm').hidden=true;RC.pair()}
  render();if(!$('fm').hidden)paintF();if(typeof pushState==='function')pushState(true)}
-function applyHide(){$('bForm').style.display=CFG.hideF?'none':''}
+function applyHide(){}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.in;if(k){CFG[k]=e.target.value.replace(/\D/g,'');saveCfg()}});
-$('bForm').onclick=openF;$('bFs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(_){}};
+$('bForm').onclick=()=>RC.pair();$('bFs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(_){}};
 
 /* ================= ÉVÉNEMENTS ================= */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('#fm'))return;const fn=A[b.dataset.a];if(!fn)return;fn(b.dataset.v);render()});
@@ -901,7 +899,6 @@ let lastSnap='';
 function pushState(force){if(!RC.on)return;const s=snap(),j=JSON.stringify(s);if(force||j!==lastSnap){lastSnap=j;RC.send({t:'st',s})}}
 setInterval(()=>pushState(false),1000);setInterval(()=>pushState(true),4000);
 {const _r=render;render=()=>{_r();const d=$('rcDot');if(d){d.className='rcdot '+RC.st;d.title=RC.state()}}}
-{const lab=document.querySelector('.dev-top span');let t;lab.addEventListener('pointerdown',()=>{t=setTimeout(()=>{openF();beep(900,.05)},3000)});['pointerup','pointerleave','pointercancel'].forEach(ev=>lab.addEventListener(ev,()=>clearTimeout(t)))}
 window.updBusy=()=>S.screen!=='off'&&S.screen!=='boot';
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 
