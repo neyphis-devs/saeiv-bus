@@ -201,7 +201,7 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 .client span{flex:1}.client button{background:#2b3a48;color:#fff;border:0;border-radius:.5rem;min-width:2.6rem;min-height:2.6rem}
 .client[hidden]{display:none}
 /* TPE */
-.tpe{flex:1 1 46%;min-height:0;background:linear-gradient(#3a3f45,#202428);border-radius:1.6rem 1.6rem 1rem 1rem;padding:.8rem;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.6rem;box-shadow:0 10px 22px rgba(0,0,0,.3);position:relative;color:#dfe5ea}
+.tpe{flex:1 1 46%;min-height:0;background:linear-gradient(#3a3f45,#202428);border-radius:1.6rem 1.6rem 1rem 1rem;padding:.8rem;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.6rem;box-shadow:0 10px 22px rgba(0,0,0,.3);position:relative;color:#dfe5ea}
 .tpe-h{grid-column:1/-1;display:flex;justify-content:space-between;font:700 .75rem "Barlow Condensed","TS Cond",sans-serif;letter-spacing:.1em;opacity:.8}
 .tpe-l{display:flex;flex-direction:column;gap:.5rem;min-height:0}
 .tpeScr{flex:1;min-height:5.5rem;background:linear-gradient(#e2ecd9,#c9d8bd);color:#16240f;border-radius:.5rem;box-shadow:inset 0 2px 6px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:600 1rem/1.25 "TS Cond",sans-serif;padding:.4rem}
@@ -275,6 +275,8 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 .tkhint{font-size:.72rem;color:#444}
 .tkn{display:flex;flex-wrap:wrap;gap:.4rem}.tkn span{background:#ffd84d;color:#14202b;border-radius:.4rem;padding:.3rem .6rem;font-weight:600}.tkn b{font-size:1.15rem;margin-right:.2rem}.tkn small{display:block;font-size:.75rem}
 
+.tpeScr{font-size:1.15rem}.tpeScr b{font-size:1.9rem}
+
 .pm{position:fixed;inset:0;z-index:45;background:rgba(10,16,22,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
 .pm[hidden]{display:none}
 .pbox{background:#fff;color:#14202b;border-radius:1rem;width:min(60rem,100%);max-height:94dvh;overflow:auto;padding:1rem 1.2rem;box-shadow:0 20px 50px rgba(0,0,0,.4)}
@@ -323,10 +325,8 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
   <div class="client" id="client" hidden><span></span><button data-a="clientOff" aria-label="Fermer">✕</button></div>
   <div class="tpe" id="tpe">
    <div id="tpeSlip"></div>
-   <div class="tpe-h"><span>TERMINAL DE PAIEMENT</span><span>CB · SANS CONTACT</span></div>
-   <div class="tpe-l"><div class="tpeScr" id="tpeScr"></div><div class="nfc">📶 Zone sans contact</div>
-    <div class="cbtn"><button data-a="cbTap">📶 Carte<br>sans contact</button><button data-a="cbIns">💳 Insérer<br>la carte</button><button data-a="cbTap">📱 Paiement<br>mobile</button></div><div class="slot"></div></div>
-   <div class="tpePad" id="tpePad"></div>
+   <div class="tpe-h"><span>TERMINAL DE PAIEMENT</span><span>CB</span></div>
+   <div class="tpe-l"><div class="tpeScr" id="tpeScr"></div><div class="slot"></div></div>
   </div>
   <div class="drawer" id="drawer"><div id="drwIn"></div></div>
  </section>
@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796033101';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796033205';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -598,7 +598,7 @@ const SCR={
   ${ban()}<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr))">${deno.map(d=>B(`<b>${d>=5?'Billet':'Pièce'}</b><br>${eur(d)}`,'coin',d,d>=5?'':'sel')).join('')}</div>
   ${rd>=0&&P.recu>0?`<div class="banner in">Rendu conseillé : ${dec.join(' + ')||'aucun (appoint)'}</div>`:''}${rd>drwTotal()+P.recu?'<div class="banner ko">Monnaie insuffisante en caisse : demander l’appoint</div>':''}
   <div class="row">${B('Effacer reçu','coinClr')}${B('◀ Autre mode','nav','pay')}${rd>=0&&P.recu>0?B('✔ Valider · ouvrir le tiroir','cashOk','','big ok'):''}</div>`}},
- cb:()=>{const P=S.pay,t=cartTotal();const st={wait:['in','Invitez le client à présenter, insérer ou approcher sa carte du terminal client'],ins:['wa','Montant > 50 € : sans contact impossible, insérer la carte (code)'],pin:['in','Le client saisit son code sur le terminal client…'],auth:['in','Demande d’autorisation en cours…'],ko:['ko',P.msg||'Paiement refusé'],bloq:['ko','CARTE BLOQUÉE (3 codes faux) : proposer un autre mode']}[P.st];
+ cb:()=>{const P=S.pay,t=cartTotal();const st={wait:['in','Paiement par carte en cours sur le terminal…'],ins:['in','Montant élevé : carte insérée, code en cours…'],pin:['in','Code en cours de saisie…'],auth:['in','Demande d’autorisation en cours…'],ko:['ko',P.msg||'Paiement refusé'],bloq:['ko','CARTE BLOQUÉE (3 codes faux) : proposer un autre mode']}[P.st];
   return{t:'Paiement carte bancaire',sk:NAV,h:`<div class="big1">${eur(t)}</div><div class="banner ${st[0]} ${P.st==='auth'?'blink':''}">${esc(st[1])}</div>${P.st==='pin'?`<div class="field">${'•'.repeat(P.pin.length)||'&nbsp;'}</div><p class="note">Essai ${P.tries+1}/3</p>`:''}
   <div class="row">${B('◀ Changer de mode','nav','pay')}${B('Annuler la vente','cancelSale','','ko')}</div><p class="note">Côté client : onglet « Écran client / CB ». Le formateur choisit la réponse bancaire dans « Voyageur ».</p>`}},
  done:()=>{const j=S.lastTk;return{t:'Vente enregistrée',sk:NAV,h:`<div class="banner ok">Vente n° ${j.n} enregistrée · ${j.mode==='esp'?'Espèces':j.mode==='cb'?'Carte bancaire':'Gratuit'}</div><div class="big1">${eur(j.tot)}</div>${j.mode==='esp'?`<div class="kv"><b>Reçu</b><span>${eur(j.recu)}</span><b>Rendu</b><span>${eur(j.rendu)}</span></div>`:''}<p>Titre(s) imprimé(s) : remettre au voyageur${j.mode==='cb'?' avec le ticket CB client':''}.</p><div class="row">${B('Nouvelle vente','nav','sell','big')}${B('Retour conduite','home','','big ok')}</div>`}},
@@ -716,7 +716,7 @@ SCR.end=()=>({t:'Fin de service',sk:[],h:`<div class="stitle">Rapport de fin de 
 const _caisse=SCR.caisse;SCR.caisse=()=>{const o=_caisse();o.h+=`<div class="row">${B('Ouvrir le tiroir pour compter','drwOpen','','')}</div>`;return o};
 const _bk=A.back,_hm=A.home;A.back=()=>{if(S.pay&&S.pay.st==='rendu')return;_bk()};A.home=()=>{if(S.pay&&S.pay.st==='rendu')return;_hm()};
 A.drwOpen=()=>{if(S.pay&&S.pay.st==='rendu')return;S.drwOpen=!S.drwOpen;beep(300,.08,2,.03)};
-const _cb=SCR.cb;SCR.cb=()=>{const o=_cb();o.h=o.h.replace(/<p class="note">Côté client[^<]*<\/p>/,'<p class="note">Le client utilise le terminal de paiement (TPE) à droite.</p>');return o};
+const _cb=SCR.cb;SCR.cb=()=>{const o=_cb();o.h=o.h.replace(/<p class="note">Côté client[^<]*<\/p>/,'<p class="note">Paiement par carte automatique sur le terminal (TPE) à droite.</p>');return o};
 NAV.splice(2,1);NAV.splice(7,0,['Ouvrir<br>tiroir','drwOpen','']);
 
 /* ================= RENDU ================= */
@@ -733,7 +733,7 @@ function render(){const o=SCR[S.screen](),C=S.course;if(S.screen==='msg')S.msgs.
 
 /* ---- TPE ---- */
 function renderTPE(){const P=S.pay&&S.pay.mode==='cb'?S.pay:null,t=cartTotal();
- const txt=P?{wait:`<b>${eur(t)}</b>Présentez ou insérez<br>votre carte`,ins:'Sans contact refusé<br><b>INSÉREZ LA CARTE</b>',pin:`<b>${eur(t)}</b>CODE : ${'✱ '.repeat(P.pin.length)||'_ _ _ _'}`,auth:'<b class="blink">Autorisation…</b>',ko:`<b>REFUSÉ</b>${P.msg&&/EXPIRÉE/.test(P.msg)?'Carte expirée':P.msg&&/insuffisante/.test(P.msg)?'Provision insuffisante':P.msg&&/plafond/.test(P.msg)?'Hors ligne : refusé':'Paiement refusé'}<br>Retirez votre carte`,bloq:'<b>CARTE BLOQUÉE</b>Code faux 3 fois'}[P.st]
+ const txt=P?{wait:`<b>${eur(t)}</b>Présentez votre carte`,ins:'Sans contact refusé<br><b>INSÉREZ LA CARTE</b>',pin:`<b>${eur(t)}</b>CODE : ${'✱ '.repeat(P.pin.length)||'_ _ _ _'}`,auth:'<b class="blink">Autorisation…</b>',ko:`<b>REFUSÉ</b>${P.msg&&/EXPIRÉE/.test(P.msg)?'Carte expirée':P.msg&&/insuffisante/.test(P.msg)?'Provision insuffisante':P.msg&&/plafond/.test(P.msg)?'Hors ligne : refusé':'Paiement refusé'}<br>Retirez votre carte`,bloq:'<b>CARTE BLOQUÉE</b>Code faux 3 fois'}[P.st]
   :S.screen==='done'&&S.lastTk&&S.lastTk.mode==='cb'?`<b>PAIEMENT ACCEPTÉ</b>${eur(S.lastTk.tot)}<br>Merci`:S.cart.length&&S.screen!=='off'?`<span class="sm">Total</span><b>${eur(t)}</b>`:'<b>TPE prêt</b><span class="sm">En attente</span>';
  $('tpeScr').innerHTML=txt;$('tpe').classList.toggle('act',!!P&&['wait','ins','pin'].includes(P.st));
  $('tpeSlip').innerHTML=S.tpeSlip?`<button class="slip cb" data-a="tpeTake"><div class="tkbig"><span>N° 20</span></div><pre>${esc(cbSlipTxt(S.tpeSlip))}</pre><span>Toucher pour détacher</span></button>`:''}
@@ -765,6 +765,10 @@ const _done=SCR.done;SCR.done=()=>{const o=_done(),j=S.lastTk;if(j&&j.items)o.h=
 function printSlip(){S.slip=S.lastTk;beep(900,.05,6,.02,'square')}
 function tkTxt(j){const sep='-'.repeat(26),L=(a,b='')=>{a=String(a);b=String(b);return a+' '.repeat(Math.max(1,26-a.length-b.length))+b};
  return['  RÉSEAU VALMONT',' TITRE DE TRANSPORT',sep,L('Ligne '+j.line,'N° '+j.n),L(new Date().toLocaleDateString('fr-FR'),hm(j.time)),sep,...j.items.flatMap(x=>[L((x.q>1?x.q+'× ':'')+x.n.slice(0,18),eur(x.p*x.q)),' '+x.d.slice(0,25)]),sep,L('TOTAL',eur(j.tot)),j.mode==='esp'?L('Espèces',eur(j.recu))+'\n'+L('Rendu',eur(j.rendu)):j.mode==='cb'?L('Carte bancaire','OK'):'Gratuit',sep,...(j.items.every(x=>['abm','abh','pm'].includes(x.id))?['Recharge à valider sur la carte']:['Valable 1 h dès la vente']),'Conservez votre titre'].join('\n')}
+const _payCb=A.payCb;A.payCb=()=>{_payCb();const P=S.pay;if(!P||P.mode!=='cb')return;
+ setTimeout(()=>{if(S.pay!==P||P.st!=='wait')return;
+  if(cartTotal()>CFG.ncl){P.st='pin';P.pin='';render();let k=0;const iv=setInterval(()=>{if(S.pay!==P||P.st!=='pin'){clearInterval(iv);return}P.pin+='1';render();if(++k>=4){clearInterval(iv);setTimeout(()=>{if(S.pay===P&&P.st==='pin'){P.pin=CFG.pin;cbAuth()}},150)}},170)}
+  else{cbAuth()}},900)};
 function renderSlip(){$('slip').innerHTML=''}
 A.slipTake=()=>{S.slip=null};
 
@@ -851,7 +855,6 @@ $('bForm').onclick=()=>RC.pair();$('bFs').onclick=()=>{try{document.fullscreenEl
 /* ================= ÉVÉNEMENTS ================= */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('#fm'))return;const fn=A[b.dataset.a];if(!fn)return;fn(b.dataset.v);render()});
 $('pad').innerHTML=PADK.map(k=>`<button class="key ${k==='OK'?'ok':k==='C'?'c':''}" data-a="k" data-v="${k}">${k}</button>`).join('');
-$('tpePad').innerHTML=['1','2','3','4','5','6','7','8','9'].map(k=>`<button data-a="pin" data-v="${k}">${k}</button>`).join('')+'<button class="r" data-a="pin" data-v="X">✕</button><button data-a="pin" data-v="0">0</button><button class="g" data-a="pin" data-v="OK">✓</button><button class="y" data-a="pin" data-v="C">Corr.</button>';
 {const al=$('alarm');let t,fired=false;const up=()=>{clearTimeout(t);al.classList.remove('hold')};
  al.addEventListener('pointerdown',e=>{e.preventDefault();try{al.setPointerCapture(e.pointerId)}catch(_){}fired=false;al.classList.add('hold');t=setTimeout(()=>{fired=true;up();A.alarm();render()},2000)});
  al.addEventListener('pointerup',()=>{if(!fired&&al.classList.contains('hold'))toast('Alarme : maintenir 2 secondes');up()});al.addEventListener('pointercancel',up);al.addEventListener('contextmenu',e=>e.preventDefault())}
