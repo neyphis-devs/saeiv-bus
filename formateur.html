@@ -49,11 +49,39 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}td{padding:.3rem .2re
 .ann{text-decoration:line-through;opacity:.55}
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202b;color:#fff;padding:.6rem 1rem;border-radius:.7rem;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
+
+main{padding-bottom:6rem}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;padding:.25rem .4rem calc(.25rem + env(safe-area-inset-bottom));gap:.3rem}
+.nav button{flex:1;border:0;background:transparent;border-radius:.8rem;padding:.35rem .2rem;display:flex;flex-direction:column;align-items:center;gap:.05rem;font-size:.82rem;font-weight:700;color:#5a6874;min-height:3.4rem}
+.nav button i{font-style:normal;font-size:1.5rem;line-height:1.2}.nav button.on{background:#e3effa;color:var(--net)}
+.hq{background:rgba(255,255,255,.2);border:0;color:#fff;width:2.2rem;height:2.2rem;border-radius:50%;font-weight:800;font-size:1.1rem}
+.stp{font-size:.82rem;font-weight:800;color:var(--net);text-transform:uppercase;letter-spacing:.04em;margin:0 0 .2rem}
+.big{width:100%;min-height:3.6rem;border:0;border-radius:.9rem;font-size:1.15rem;font-weight:800;background:var(--ok);color:#fff;padding:.6rem 1rem}
+.big.sec2{background:#e3effa;color:var(--net)}.big.warn{background:var(--wa);color:#fff}.big.dark{background:var(--ink)}
+.big:active{transform:scale(.98)}
+.cats{display:flex;gap:.35rem}.cats button{flex:1;border:0;border-radius:.7rem;background:#dfe6ec;min-height:3rem;font-weight:800;color:#40505d;padding:.2rem}
+.cats button small{display:block;font-weight:600;opacity:.8}.cats button.on{background:var(--net);color:#fff}
+.sc{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:.9rem;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.25rem}
+.sc b{font-size:1.05rem}.sc small{color:var(--mut)}.niv{letter-spacing:.1em;color:var(--net);font-size:.8rem}
+.pap{display:flex;gap:.7rem;align-items:center;background:#f4f7f9;border-radius:.8rem;padding:.6rem .7rem;margin-bottom:.4rem}
+.pap .ic{font-size:1.8rem}.pap b{font-size:1.1rem}.pap.card{background:#fff4d6}.pap.cash{background:#e6f5ec}
+.quote{background:#f4f7f9;border-left:4px solid var(--net);border-radius:.4rem;padding:.6rem .8rem;font-size:1.02rem}
+.chk{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0;border-bottom:1px solid var(--line)}.chk:last-child{border:0}.chk i{font-style:normal;font-size:1.3rem}
+.verd{border-radius:1rem;padding:1rem;text-align:center;font-size:1.4rem;font-weight:800}.verd.ok{background:#d6f3e1;color:#105b2f}.verd.ko{background:#ffe6a8;color:#6b4500}
+.tkn2{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}.tkn2 span{background:#14202b;color:#fff;border-radius:.6rem;padding:.4rem .8rem;font-size:1.5rem;font-weight:800}
+details.g{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.2rem .9rem}details.g>summary{font-weight:800;font-size:1.05rem;min-height:3rem;display:flex;align-items:center;cursor:pointer;list-style:none}
+details.g>summary::before{content:"▸";margin-right:.5rem;color:var(--net)}details.g[open]>summary::before{content:"▾"}details.g>div{padding-bottom:.6rem}
+.help{position:fixed;inset:0;z-index:20;background:rgba(10,20,30,.6);display:flex;align-items:flex-end}.help>div{background:#fff;border-radius:1.2rem 1.2rem 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;width:100%}
+.help h2{margin:.2rem 0 .5rem}.help ol{padding-left:1.2rem;display:grid;gap:.5rem;margin:.3rem 0}
+.help[hidden],.nav[hidden]{display:none}
+.hint{background:#fff8e1;border-radius:.7rem;padding:.55rem .7rem;font-size:.92rem}
 </style>
 </head>
 <body>
-<div class="bar"><b>Télécommande formateur <small id="ver" style="opacity:.65;font-weight:400"></small></b><span class="dot" id="dot">Non connecté</span></div>
+<div class="bar"><b>Télécommande formateur <small id="ver" style="opacity:.65;font-weight:400"></small></b><button class="hq" id="hq" aria-label="Aide">?</button><span class="dot" id="dot">Non connecté</span></div>
 <main id="main"></main>
+<nav class="nav" id="nav" hidden></nav>
+<div class="help" id="help" hidden><div id="helpc"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 /* Encodeur QR minimal (mode octet, correction M) — d'après l'algorithme de référence de Nayuki */
@@ -144,7 +172,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1795702592';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796030655';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -159,11 +187,536 @@ const UPD=(()=>{const B='1795702592';let busyT=null,bar=null;
 {
 const $=id=>document.getElementById(id);try{$('ver').textContent='v'+UPD.B.slice(-5)}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=v=>(Math.round((v||0)*100)/100).toFixed(2).replace('.',',')+' €';
+const eur=v=>(Math.round((v||0)*100)/100).toFixed(2).replace('.',',')+' €';
+const SC=[
+ {
+  "id": "e1",
+  "cat": "esp",
+  "t": "Un ticket, avec un billet de 10 €",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 billet de 10 €"
+   }
+  ],
+  "role": "« Bonjour, un ticket s’il vous plaît. » Tu paies avec ton billet de 10 €.",
+  "obj": "Vendre le ticket à bord, encaisser le billet et rendre 8,00 € de monnaie.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 8.0,
+  "conseil": "Le conducteur doit annoncer le montant, compter la monnaie à voix haute et remettre le ticket."
+ },
+ {
+  "id": "e2",
+  "cat": "esp",
+  "t": "Un ticket, avec l’appoint",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 pièce de 2 €"
+   }
+  ],
+  "role": "« Un ticket, s’il vous plaît. » Tu donnes ta pièce de 2 € : pas de monnaie à rendre.",
+  "obj": "Encaisser le montant exact sans rendu de monnaie.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 0,
+  "conseil": "Vérifier que le conducteur ne cherche pas à rendre de monnaie par réflexe."
+ },
+ {
+  "id": "e3",
+  "cat": "esp",
+  "t": "Deux tickets, avec un billet de 5 €",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 billet de 5 €"
+   }
+  ],
+  "role": "« Deux tickets, s’il vous plaît. » Tu donnes ton billet de 5 €.",
+  "obj": "Vendre 2 tickets (quantité 2), encaisser 4,00 € et rendre 1,00 €.",
+  "att": {
+   "n": 1,
+   "tot": 4.0,
+   "mode": "esp",
+   "tk": "N°01 ×2"
+  },
+  "rendre": 1.0,
+  "conseil": "Le ticket imprimé porte « ×2 » : le client reçoit bien deux titres."
+ },
+ {
+  "id": "e4",
+  "cat": "esp",
+  "t": "Un pass 24 h, avec un billet de 10 €",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 billet de 10 €"
+   }
+  ],
+  "role": "« Un pass 24 heures, s’il vous plaît. » Tu paies avec ton billet de 10 €.",
+  "obj": "Vendre un Pass 24 h à 4,50 € et rendre 5,50 € (5 € + une pièce de 50 c).",
+  "att": {
+   "n": 1,
+   "tot": 4.5,
+   "mode": "esp",
+   "tk": "N°03"
+  },
+  "rendre": 5.5,
+  "conseil": "Bon exercice pour le rendu avec une pièce de 50 centimes."
+ },
+ {
+  "id": "e5",
+  "cat": "esp",
+  "t": "Un ticket solidaire sur justificatif",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "doc",
+    "l": "Un justificatif (une feuille quelconque suffit)"
+   },
+   {
+    "k": "cash",
+    "l": "1 pièce de 2 €"
+   }
+  ],
+  "role": "« Un ticket solidaire, s’il vous plaît. » Tu montres ton justificatif quand on te le demande, puis tu paies avec ta pièce de 2 €.",
+  "obj": "Demander le justificatif, vendre le ticket solidaire à 1,00 € et rendre 1,00 €.",
+  "att": {
+   "n": 1,
+   "tot": 1.0,
+   "mode": "esp",
+   "tk": "N°02"
+  },
+  "rendre": 1.0,
+  "conseil": "Le conducteur doit penser à demander le justificatif avant de vendre."
+ },
+ {
+  "id": "e6",
+  "cat": "esp",
+  "t": "Il manque de l’argent",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 pièce de 1 € + 1 pièce de 50 c (1,50 € au total)"
+   },
+   {
+    "k": "cash",
+    "l": "Une autre pièce de 50 c, gardée en poche"
+   }
+  ],
+  "role": "« Un ticket, s’il vous plaît. » Tu donnes 1,50 €. Quand le conducteur te dit qu’il manque 0,50 €, tu sors la pièce de 50 c que tu avais en poche.",
+  "obj": "Constater que le montant reçu est insuffisant, demander le complément, puis finir la vente normalement.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 0,
+  "conseil": "Le pupitre refuse de valider tant que le montant reçu est inférieur au prix."
+ },
+ {
+  "id": "e7",
+  "cat": "esp",
+  "t": "Un billet trop gros",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 billet de 50 €"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 10 €, à donner seulement si le premier est refusé"
+   }
+  ],
+  "role": "« Un ticket, s’il vous plaît. » Tu tends d’abord ton billet de 50 €. Le conducteur le refuse : tu le reprends poliment et tu donnes ton billet de 10 €.",
+  "obj": "Refuser poliment un billet supérieur à 20 € (consigne du réseau), puis encaisser et rendre 8,00 €.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 8.0,
+  "pupitre": {
+   "maxBill": 20
+  },
+  "conseil": "Le pupitre est réglé : billets de plus de 20 € refusés. C’est la consigne du réseau."
+ },
+ {
+  "id": "e8",
+  "cat": "esp",
+  "t": "Un pass 24 h et deux tickets",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "cash",
+    "l": "1 billet de 20 €"
+   }
+  ],
+  "role": "« Je voudrais un pass 24 heures et deux tickets. » Tu paies avec ton billet de 20 €.",
+  "obj": "Composer un panier de 3 titres (8,50 €), encaisser et rendre 11,50 €.",
+  "att": {
+   "n": 1,
+   "tot": 8.5,
+   "mode": "esp",
+   "tk": "N°01 ×2 et N°03"
+  },
+  "rendre": 11.5,
+  "conseil": "Le conducteur doit vérifier le total avant d’encaisser."
+ },
+ {
+  "id": "b1",
+  "cat": "cb",
+  "t": "Un ticket, payé par carte",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "bank",
+    "l": "Ta carte bancaire (ou une carte fictive)"
+   }
+  ],
+  "role": "« Un ticket, je paie par carte. » Tu présentes ta carte au terminal. Si le code est demandé, c’est 1234.",
+  "obj": "Choisir le paiement par carte, présenter le terminal et remettre le ticket.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "cb",
+   "tk": "N°01 puis N°20 (reçu CB)"
+  },
+  "pupitre": {
+   "cbRes": "ok"
+  },
+  "conseil": "Le ticket de paiement carte (N°20) est à remettre en plus du titre."
+ },
+ {
+  "id": "b2",
+  "cat": "cb",
+  "t": "Un pass 24 h, payé par carte",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "bank",
+    "l": "Ta carte bancaire (ou une carte fictive)"
+   }
+  ],
+  "role": "« Un pass 24 heures, je paie par carte. » Tu présentes ta carte. Code éventuel : 1234.",
+  "obj": "Vendre un Pass 24 h à 4,50 € et encaisser par carte.",
+  "att": {
+   "n": 1,
+   "tot": 4.5,
+   "mode": "cb",
+   "tk": "N°03 puis N°20"
+  },
+  "pupitre": {
+   "cbRes": "ok"
+  },
+  "conseil": "Rappeler au conducteur de laisser le client agir seul sur le terminal."
+ },
+ {
+  "id": "b3",
+  "cat": "cb",
+  "t": "Carte refusée, le client paie en espèces",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "bank",
+    "l": "Ta carte bancaire (ou une carte fictive)"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 5 €"
+   }
+  ],
+  "role": "« Un ticket, je paie par carte. » Ta carte est refusée. Tu dis que tu as un billet de 5 € et tu paies avec.",
+  "obj": "Gérer un refus de la banque, proposer une autre solution, finir la vente en espèces (rendre 3,00 €).",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 3.0,
+  "pupitre": {
+   "cbRes": "ref"
+  },
+  "conseil": "Le conducteur ne doit pas insister : il propose les espèces ou un autre moyen."
+ },
+ {
+  "id": "b4",
+  "cat": "cb",
+  "t": "Carte expirée, le client paie en espèces",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "bank",
+    "l": "Ta carte bancaire (ou une carte fictive)"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 5 €"
+   }
+  ],
+  "role": "« Un ticket, je paie par carte. » Le terminal indique carte expirée. Tu paies finalement avec ton billet de 5 €.",
+  "obj": "Reconnaître le message « carte expirée » et basculer en espèces (rendre 3,00 €).",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01"
+  },
+  "rendre": 3.0,
+  "pupitre": {
+   "cbRes": "exp"
+  },
+  "conseil": "Faire reformuler au conducteur ce que dit le terminal."
+ },
+ {
+  "id": "b5",
+  "cat": "cb",
+  "t": "Trois tickets et un pass 24 h par carte",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "bank",
+    "l": "Ta carte bancaire (ou une carte fictive)"
+   }
+  ],
+  "role": "« Trois tickets et un pass 24 heures, je paie par carte. » Code éventuel : 1234.",
+  "obj": "Composer un panier de 4 titres (10,50 €) et encaisser par carte.",
+  "att": {
+   "n": 1,
+   "tot": 10.5,
+   "mode": "cb",
+   "tk": "N°01 ×3, N°03 puis N°20"
+  },
+  "pupitre": {
+   "cbRes": "ok"
+  },
+  "conseil": "Contrôler que les quantités sont bonnes avant de présenter le terminal."
+ },
+ {
+  "id": "v1",
+  "cat": "val",
+  "t": "Abonnement valide",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C1",
+    "l": "Abonnement valide"
+   }
+  ],
+  "carte": "ok",
+  "role": "Tu montres ta carte d’abonnement C1 au valideur et tu montes.",
+  "obj": "Voir le message « valide » et laisser monter le voyageur, sans rien vendre.",
+  "att": {
+   "n": 0,
+   "val": 1
+  },
+  "conseil": "Le conducteur doit surveiller l’écran du valideur et saluer le client."
+ },
+ {
+  "id": "v2",
+  "cat": "val",
+  "t": "Abonnement expiré : recharge",
+  "niv": 3,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C2",
+    "l": "Abonnement expiré"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 50 €"
+   }
+  ],
+  "carte": "exp",
+  "role": "Tu passes ta carte C2 : elle est refusée (expirée). Tu demandes à la recharger pour un mois et tu paies avec ton billet de 50 €.",
+  "obj": "Constater l’expiration, proposer la recharge mensuelle (45,00 €) et rendre 5,00 €.",
+  "att": {
+   "n": 1,
+   "tot": 45.0,
+   "mode": "esp",
+   "tk": "N°17",
+   "val": 1
+  },
+  "rendre": 5.0,
+  "pupitre": {
+   "maxBill": 50
+  },
+  "conseil": "Le plafond des billets est relevé à 50 € pour cet exercice."
+ },
+ {
+  "id": "v3",
+  "cat": "val",
+  "t": "Carte en opposition",
+  "niv": 3,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C3",
+    "l": "Carte en opposition"
+   }
+  ],
+  "carte": "bl",
+  "role": "Tu passes ta carte C3. Elle est refusée. Tu es surpris et tu poses des questions.",
+  "obj": "Refuser poliment, ne pas rendre la carte si la consigne du réseau l’impose, informer le PCC.",
+  "att": {
+   "n": 0,
+   "val": 1
+  },
+  "conseil": "Sujet sensible : insister sur le ton calme et sur le message au PCC."
+ },
+ {
+  "id": "v4",
+  "cat": "val",
+  "t": "Carte hors zone",
+  "niv": 3,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C4",
+    "l": "Hors zone (interurbain)"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 20 €"
+   }
+  ],
+  "carte": "hz",
+  "role": "Tu passes ta carte C4 : elle est refusée (hors zone). Tu demandes ce que tu peux faire et tu paies avec ton billet de 20 €.",
+  "obj": "Expliquer la limite de zone et vendre un titre adapté (complément ou billet zonal).",
+  "att": {
+   "n": 1,
+   "val": 1
+  },
+  "conseil": "Le prix dépend de la zone choisie : le pupitre ne vérifie que la vente et le rendu."
+ },
+ {
+  "id": "v5",
+  "cat": "val",
+  "t": "Porte-monnaie vide : recharge",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C8",
+    "l": "Porte-monnaie vide"
+   },
+   {
+    "k": "cash",
+    "l": "1 billet de 20 €"
+   }
+  ],
+  "carte": "pm0",
+  "role": "Tu passes ta carte C8 : le solde est à zéro. Tu demandes une recharge de 10 voyages et tu paies avec ton billet de 20 €.",
+  "obj": "Proposer la recharge du porte-monnaie (16,00 €) et rendre 4,00 €.",
+  "att": {
+   "n": 1,
+   "tot": 16.0,
+   "mode": "esp",
+   "tk": "N°19",
+   "val": 1
+  },
+  "rendre": 4.0,
+  "conseil": "Faire constater le solde à zéro avant de vendre."
+ },
+ {
+  "id": "v6",
+  "cat": "val",
+  "t": "QR déjà utilisé",
+  "niv": 2,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C10",
+    "l": "QR déjà utilisé"
+   },
+   {
+    "k": "cash",
+    "l": "1 pièce de 2 €"
+   }
+  ],
+  "carte": "qru",
+  "role": "Tu montres ton QR code C10 : il est refusé (déjà validé). Tu achètes alors un ticket avec ta pièce de 2 €.",
+  "obj": "Refuser un titre déjà utilisé et proposer un ticket à bord.",
+  "att": {
+   "n": 1,
+   "tot": 2.0,
+   "mode": "esp",
+   "tk": "N°01",
+   "val": 1
+  },
+  "rendre": 0,
+  "conseil": "Faire expliquer au conducteur pourquoi le titre est refusé."
+ },
+ {
+  "id": "v7",
+  "cat": "val",
+  "t": "Carte illisible",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C12",
+    "l": "Carte illisible"
+   }
+  ],
+  "carte": "ill",
+  "role": "Tu passes ta carte C12. Le valideur ne la lit pas. Tu la représentes une seconde fois si on te le demande.",
+  "obj": "Demander de représenter la carte, puis faire un contrôle visuel si ça échoue.",
+  "att": {
+   "n": 0,
+   "val": 1
+  },
+  "conseil": "Le conducteur ne vend rien : il vérifie la carte à vue."
+ },
+ {
+  "id": "v8",
+  "cat": "val",
+  "t": "Correspondance en moins d’une heure",
+  "niv": 1,
+  "papiers": [
+   {
+    "k": "card",
+    "n": "C6",
+    "l": "Correspondance < 1 h"
+   }
+  ],
+  "carte": "cor",
+  "role": "Tu montres ton ticket C6 (validé il y a 24 minutes) et tu montes.",
+  "obj": "Accepter une correspondance valide sans nouveau débit.",
+  "att": {
+   "n": 0,
+   "val": 1
+  },
+  "conseil": "Bon exercice d’échauffement pour les débutants."
+ }
+];
 const PCC=[['0','Déviation'],['1','Régulation'],['2','Contrôle à bord'],['3','Bus complet devant'],['4','Retour dépôt'],['5','Message à acquitter']];
-const CARDS=[['ok','Abonnement valide'],['exp','Abonnement expiré'],['bl','Carte en opposition'],['hz','Hors zone'],['scol','Scolaire hors période'],['cor','Correspondance'],['pm','Porte-monnaie'],['pm0','Porte-monnaie vide'],['qr','QR valide'],['qru','QR déjà utilisé'],['qrf','QR non reconnu'],['ill','Carte illisible'],['tkt','Ticket papier']];
-const SCRN={off:'Pupitre éteint',boot:'Démarrage',mat:'Identification',svc:'Saisie du service',fond:'Fond de caisse',checks:'Contrôles',course:'Choix de course',main:'Conduite',sell:'Vente',pay:'Choix du paiement',cash:'Paiement espèces',rendu:'Rendu de monnaie',cb:'Paiement CB',done:'Vente terminée',caisse:'Caisse',clot:'Clôture',end:'Fin de service',msg:'Messages',count:'Comptage',inc:'Incident',stops:'Arrêts',scol:'Pointage'};
-let pairT=0,pc=null,dc=null,mq=null,via='',ST=null,last=0,TAB='live',ANS='',phase='intro',confirmReset=0;
+const CARDS=[['ok','C1','Abonnement valide'],['exp','C2','Abonnement expiré'],['bl','C3','Carte en opposition'],['hz','C4','Hors zone'],['scol','C5','Scolaire hors période'],['cor','C6','Correspondance'],['pm','C7','Porte-monnaie'],['pm0','C8','Porte-monnaie vide'],['qr','C9','QR valide'],['qru','C10','QR déjà utilisé'],['qrf','C11','QR non reconnu'],['ill','C12','Carte illisible'],['tkt','C13','Ticket papier']];
+const SCRN={off:'Pupitre éteint',boot:'Démarrage',mat:'Identification',svc:'Saisie du service',fond:'Fond de caisse',checks:'Contrôles',course:'Choix de course',main:'Conduite',sell:'Vente',pay:'Choix du paiement',cash:'Paiement espèces',rendu:'Rendu de monnaie',cb:'Paiement carte bancaire',done:'Vente terminée',caisse:'Caisse',clot:'Clôture',end:'Fin de service',msg:'Messages',count:'Comptage',inc:'Incident',stops:'Arrêts',scol:'Pointage'};
+const CATS=[['esp','💶','Espèces'],['cb','💳','Carte bancaire'],['val','🪪','Cartes']];
+const sc=id=>SC.find(x=>x.id===id);
+let NAV='exo',V='home',CAT='esp',SEL=null,RUN=null,RES=null,SOLO=false;
+let pairT=0,pc=null,dc=null,mq=null,via='',ST=null,last=0,ANS='',phase='intro',confirmReset=0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 function send(o){if(dc&&dc.readyState==='open'){try{dc.send(JSON.stringify(o));return true}catch(e){}}if(mq&&mq.ok){mq.send(o);return true}toast('Pas de liaison avec la tablette');return false}
 function onMsg(m){if(m.t==='st'){ST=m.s;last=Date.now();if(phase!=='main'){phase='main';try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}paint()}}
@@ -177,69 +730,105 @@ async function start(O,R,K){phase='pair';pairT=Date.now();paint();
 setInterval(()=>{if(phase==='pair'){paint()}if(phase==='main'||phase==='pair'){if(Date.now()-last>6000)(dc&&dc.readyState==='open'||mq&&mq.ok)&&send({t:'hi'});paintDot()}},2000);
 function linkState(){const age=Date.now()-last;if(phase==='intro')return['','Non connecté'];if(ST&&age<9000)return['on','Connecté · '+(dc&&dc.readyState==='open'?'Wi-Fi direct':'internet')];if(ST)return['lost','Liaison perdue'];return['wait','Connexion…']}
 function paintDot(){const[c,t]=linkState(),d=$('dot');d.className='dot '+c;d.textContent=t}
-const bilan=b=>`<table><tr><td>Ventes</td><td class="n"><b>${b.n}</b>${b.ann?' (+'+b.ann+' annulée'+(b.ann>1?'s':'')+')':''}</td></tr><tr><td>Chiffre d’affaires</td><td class="n"><b>${eur(b.ca)}</b></td></tr><tr><td>Espèces</td><td class="n">${eur(b.esp)}</td></tr><tr><td>Carte bancaire</td><td class="n">${eur(b.cb)}</td></tr><tr><td>Titres gratuits</td><td class="n">${b.grt}</td></tr><tr><td>Tiroir théorique · réel</td><td class="n">${eur(b.th)} · ${eur(s0().drw)}</td></tr><tr><td>Écart de caisse</td><td class="n"><b style="color:${Math.abs(b.ec)<.005?'var(--ok)':'var(--ko)'}">${b.ec>0?'+':''}${eur(b.ec)}</b></td></tr><tr><td>Erreurs de rendu</td><td class="n"><b style="color:${s0().stat.e?'var(--ko)':'inherit'}">${s0().stat.e}</b></td></tr><tr><td>Validations · refusées</td><td class="n">${b.vals} · ${b.valsKo}</td></tr></table>`;
 const s0=()=>ST;
 const seg=(k,opts,cur)=>`<div class="segs">${opts.map(([v,l])=>`<button class="fb ${String(cur)===String(v)?'on':''}" data-f="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const btn=(f,v,l,c='')=>`<button class="fb ${c}" data-f="${f}" data-v="${esc(v)}">${l}</button>`;
-function paint(){paintDot();const M=$('main');
- if(phase==='intro'){M.innerHTML=`<div class="card"><h2>Relier ce téléphone à la tablette</h2><ol class="steps"><li>Active le <b>partage de connexion</b> de l’iPhone et connecte la tablette dessus.</li><li>Sur la tablette : <b>⚙ Formateur › Session › Connecter le téléphone du formateur</b>.</li><li>Scanne le QR code affiché avec l’<b>appareil photo de l’iPhone</b> et ouvre le lien.</li><li>C’est connecté tout seul. Seulement si ça n’aboutit pas (pas de 5G), l’iPhone affiche un QR code à montrer à la caméra de la tablette.</li></ol></div>`;return}
- if(phase==='pair'){M.innerHTML=`<div class="card"><h2>Connexion à la tablette…</h2><p class="fn" style="word-break:break-word">Relais internet : ${mq?esc(mq.diag()):'aucun (lien sans relais)'}</p><p class="fn">${Date.now()-pairT>7000?'La connexion automatique n’a pas abouti. Montre ce QR code à la caméra de la tablette (liaison directe, sans internet).':'Patiente quelques secondes : la connexion se fait toute seule.'}</p></div>
+const bilan=b=>`<table><tr><td>Ventes</td><td class="n"><b>${b.n}</b>${b.ann?' (+'+b.ann+' annulée'+(b.ann>1?'s':'')+')':''}</td></tr><tr><td>Chiffre d’affaires</td><td class="n"><b>${eur(b.ca)}</b></td></tr><tr><td>Espèces</td><td class="n">${eur(b.esp)}</td></tr><tr><td>Carte bancaire</td><td class="n">${eur(b.cb)}</td></tr><tr><td>Erreurs de rendu</td><td class="n"><b style="color:${s0().stat.e?'var(--ko)':'inherit'}">${s0().stat.e}</b></td></tr></table>`;
+const niv=n=>'●'.repeat(n)+'○'.repeat(3-n);
+const NIVL=['','Débutant','Intermédiaire','Avancé'];
+const pap=p=>p.k==='card'?`<div class="pap card"><span class="ic">🪪</span><div><b>Carte ${esc(p.n)}</b><br><small>${esc(p.l)} · à prendre sur la planche</small></div></div>`:p.k==='bank'?`<div class="pap"><span class="ic">💳</span><div><b>${esc(p.l)}</b></div></div>`:p.k==='doc'?`<div class="pap"><span class="ic">📄</span><div><b>${esc(p.l)}</b></div></div>`:`<div class="pap cash"><span class="ic">💶</span><div><b>${esc(p.l)}</b></div></div>`;
+function diff(s){const x=s.exo;if(!x)return null;const b=s.bil,r=v=>Math.round(v*100)/100;return{dn:b.n-x.n,dca:r(b.ca-x.ca),desp:r(b.esp-x.esp),dcb:r(b.cb-x.cb),de:s.stat.e-x.e,dv:b.vals-x.vn,dvk:b.valsKo-x.vk}}
+function evaluate(S,s){const d=diff(s),a=S.att,L=[],ok=(c,t)=>L.push({ok:c,t});if(!d)return{L:[],ok:false};
+ if(a.n>0)ok(d.dn>=a.n,d.dn>=a.n?'Vente enregistrée':'Aucune vente enregistrée');else ok(d.dn===0,d.dn===0?'Aucune vente (c’était normal ici)':'Une vente a été faite alors qu’il n’y en avait pas à faire');
+ if(a.tot!=null&&d.dn>0)ok(Math.abs(d.dca-a.tot)<.005,`Montant ${eur(d.dca)} (attendu ${eur(a.tot)})`);
+ if(a.mode==='esp'&&d.dn>0)ok(Math.abs(d.desp-a.tot)<.005&&Math.abs(d.dcb)<.005,Math.abs(d.desp-a.tot)<.005&&Math.abs(d.dcb)<.005?'Payé en espèces':'Mauvais moyen de paiement (espèces attendues)');
+ if(a.mode==='cb'&&d.dn>0)ok(Math.abs(d.dcb-a.tot)<.005,Math.abs(d.dcb-a.tot)<.005?'Payé par carte bancaire':'Mauvais moyen de paiement (carte attendue)');
+ if(a.mode==='esp'||(a.mode==null&&d.desp>0))ok(d.de===0,d.de===0?'Monnaie rendue sans erreur':`${d.de} erreur(s) de rendu`);
+ if(a.val)ok(d.dv>=1,d.dv>=1?'Carte présentée au valideur':'La carte n’a pas été présentée au valideur');
+ return{L,ok:L.every(x=>x.ok)}}
+const alerts=s=>(s.alarm?`<div class="alert ko">🚨 ALARME déclenchée par le conducteur <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="alarmOff">Lever</button></div>`:'')+(s.phonie===1?`<div class="alert wa">📞 Le conducteur demande la phonie <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="phonieOff">Acquitter</button></div>`:'')+(s.stopReq?`<div class="alert wa">🔴 Arrêt demandé par un voyageur</div>`:'');
+const state=s=>{const P=s.pay;return `<div class="live"><div class="kpi wide"><small>Écran du pupitre</small><b>${esc(SCRN[s.scr]||s.tit)}</b></div>${P?`<div class="kpi wide" style="background:#fff6dc"><small>Encaissement en cours · ${P.m==='esp'?'espèces':'carte bancaire'}</small><b>${eur(s.tot)}</b>${P.m==='esp'?`<div>Reçu ${eur(P.recu)}${P.st==='rendu'?` · à rendre <b>${eur(P.due)}</b> · en main <b style="color:${Math.abs(P.tray-P.due)<.001?'var(--ok)':'var(--wa)'}">${eur(P.tray)}</b>`:''}</div>`:`<div>${{wait:'Attente de la carte',ins:'Insertion demandée',pin:'Saisie du code',auth:'Autorisation…',ko:'Refusé',bloq:'Carte bloquée'}[P.st]||''}</div>`}</div>`:s.tot?`<div class="kpi wide"><small>Panier en cours</small><b>${eur(s.tot)}</b></div>`:''}${s.val?`<div class="kpi wide"><small>Dernier message du valideur</small><b style="color:${s.val.r==='ok'?'var(--ok)':s.val.r==='wa'?'var(--wa)':'var(--ko)'}">${esc(s.val.m)}</b></div>`:''}</div>`};
+/* ---------- onglet 1 : exercice ---------- */
+function vHome(s){const list=SC.filter(x=>x.cat===CAT);
+ return `<div><p class="stp">Étape 1 sur 3 · Choisir l’exercice</p><div class="hint">Un exercice se fait à <b>deux</b> : un élève <b>conducteur</b> devant la tablette, un élève <b>client</b>. Choisis un exercice : l’appli te dit quoi donner au client.</div></div>
+ <div class="cats">${CATS.map(([k,i,l])=>`<button class="${CAT===k?'on':''}" data-cat="${k}">${i} ${l}<small>${SC.filter(x=>x.cat===k).length} exercices</small></button>`).join('')}</div>
+ ${list.map(x=>`<button class="sc" data-sc="${x.id}"><b>${esc(x.t)}</b><span class="niv">${niv(x.niv)} <small>${NIVL[x.niv]}</small></span><small>${x.papiers.map(p=>p.k==='card'?'Carte '+p.n:p.k==='bank'?'carte bancaire':p.k==='doc'?'justificatif':p.l.split(/[,(]/)[0].trim()).join(' · ')}</small></button>`).join('')}
+ <details class="g"><summary>Changer d’élève conducteur</summary><div><p class="fn">Remet tout à zéro pour le prochain élève : ventes, statistiques, tiroir-caisse, messages. Les réglages sont conservés.</p><div class="segs"><button class="fb r" data-reset="1">${confirmReset===1?'Confirmer : tout remettre à zéro':'👤 Nouvel élève'}</button></div></div></details>`}
+function vBrief(s){const S=sc(SEL);if(!S){V='home';return vHome(s)}
+ const pre=S.pupitre||{};const prep=[`Terminal de paiement : ${({ok:'accepte la carte',ref:'refuse la carte',exp:'indique « carte expirée »',sol:'indique « provision insuffisante »',off:'réseau absent'})[pre.cbRes||'ok']}`,`Billets acceptés : jusqu’à ${pre.maxBill||20} €`];
+ return `<div><p class="stp">Étape 2 sur 3 · Préparer et lancer</p><div class="card"><h2 style="margin-bottom:.1rem">${esc(S.t)}</h2><span class="niv">${niv(S.niv)} <small>${NIVL[S.niv]}</small></span></div></div>
+ <div class="card"><h2>① Donne ceci à l’élève <u>client</u></h2>${S.papiers.map(pap).join('')}<p class="fn">Les cartes <b>C</b> et les tickets se trouvent sur la <b>planche imprimée</b>. Garde la planche près du conducteur pour qu’il remette le ticket.</p></div>
+ <div class="card"><h2>② Dis à l’élève client</h2><div class="quote">${esc(S.role)}</div></div>
+ <div class="card"><h2>③ Dis à l’élève <u>conducteur</u></h2><p style="margin:.2rem 0">${esc(S.obj)}</p><p class="fn">Ticket attendu à la fin : <b>${esc(S.att.tk||'aucun')}</b></p></div>
+ <details class="g"><summary>Ce qui est réglé automatiquement</summary><div><ul style="margin:.2rem 0;padding-left:1.1rem">${prep.map(p=>`<li>${p}</li>`).join('')}</ul><label class="fn" style="display:flex;gap:.5rem;align-items:center;margin-top:.5rem"><input type="checkbox" id="solo" ${SOLO?'checked':''}> Afficher aussi la consigne du client sur la tablette (exercice à un seul élève)</label></div></details>
+ <button class="big" data-go="1">▶ Lancer l’exercice</button><button class="big sec2" data-back="1">← Choisir un autre exercice</button>`}
+function vRun(s){const S=sc(RUN.id);if(!S)return vHome(s);const d=diff(s)||{dn:0,dv:0};const sales=d.dn>0?(s.last||[]).slice(0,d.dn):[];
+ const needCard=S.carte&&d.dv<1;
+ return `<div><p class="stp">Étape 3 sur 3 · Exercice en cours</p><div class="card"><h2 style="margin-bottom:.2rem">${esc(S.t)}</h2><div class="quote" style="font-size:.95rem"><b>Client :</b> ${esc(S.role)}</div><p class="fn" style="margin-top:.4rem"><b>Conducteur :</b> ${esc(S.obj)}</p></div></div>
+ ${alerts(s)}
+ <div class="card"><h2>Ce que fait le conducteur</h2>${state(s)}</div>
+ ${needCard?`<button class="big warn" data-f="card" data-v="${S.carte}">🪪 Le client passe sa carte ${esc((S.papiers.find(p=>p.k==='card')||{}).n||'')} au valideur</button><p class="fn" style="margin-top:-.4rem">Appuie ici au moment où le client approche sa carte du valideur.</p>`:''}
+ ${sales.length?`<div class="card"><h2>🎫 Ticket à remettre au client</h2>${sales.map(j=>`<div class="tkn2">${j.tk.map(t=>`<span>N° ${String(t).replace(/^(\d)(?!\d)/,'0$1').replace(/^(\d)×/,'0$1×')}</span>`).join('')}</div><p class="fn">${esc(j.it)} · ${eur(j.tot)} · ${j.m==='esp'?'espèces':j.m==='cb'?'carte':'gratuit'}</p>`).join('')}<p class="fn">Cherche ce numéro sur la planche et donne le papier au client.</p></div>`:''}
+ ${s.pay?`<button class="big sec2" data-f="cancelPay">Annuler le paiement en cours</button>`:''}
+ <button class="big" data-end="1">✔ Terminer l’exercice et voir le résultat</button><button class="big sec2" data-abort="1">Abandonner l’exercice</button>`}
+function vRes(s){const S=sc(RES.id);if(!S)return vHome(s);const r=RES;
+ return `<div><p class="stp">Résultat de l’exercice</p><div class="verd ${r.ok?'ok':'ko'}">${r.ok?'✅ Réussi':'⚠ À revoir avec l’élève'}</div></div>
+ <div class="card"><h2>${esc(S.t)}</h2>${r.L.map(x=>`<div class="chk"><i>${x.ok?'✅':'❌'}</i><div>${esc(x.t)}</div></div>`).join('')}</div>
+ <div class="card"><h2>Pour le débriefing</h2><p style="margin:.2rem 0">${esc(S.conseil)}</p><p class="fn" style="margin-top:.4rem">Ticket attendu : <b>${esc(S.att.tk||'aucun')}</b></p></div>
+ <button class="big" data-next="1">Exercice suivant</button><button class="big sec2" data-again="${S.id}">↺ Refaire cet exercice</button>`}
+let IGN=0;
+function pExo(s){if(s.exo&&!RUN&&s.exo.t!==IGN){RUN={id:s.exo.id,t:Date.now()};V='run'}if(!s.exo&&V==='run'&&RUN&&Date.now()-RUN.t>8000){V='home';RUN=null}
+ return (V==='home'?vHome:V==='brief'?vBrief:V==='run'?vRun:vRes)(s)}
+/* ---------- onglet 2 : en direct ---------- */
+function pLive(s){const L=s.line;
+ return `<div><p class="stp">Suivre le pupitre en direct</p></div>${alerts(s)}
+ <div class="card"><div class="live"><div class="kpi"><small>Conducteur</small><b>${esc(s.mat||'—')}</b></div><div class="kpi"><small>Heure</small><b>${esc(s.clk)}</b></div>${L?`<div class="kpi wide"><small>${L.ph==='roule'?'Prochain arrêt':'À l’arrêt'}</small><b><span class="pill" style="background:${esc(L.col)};color:${esc(L.fg)}">${esc(L.n)}</span> ${esc(L.stop)}</b><div class="fn">→ ${esc(L.dest)}${L.d!==null?` · ${L.d< -1?'<b style="color:var(--ko)">avance '+(-L.d)+' min</b>':L.d>3?'<b style="color:var(--wa)">retard +'+L.d+' min</b>':'à l’heure'}`:' · avant départ'}</div></div>`:''}</div>${state(s)}</div>
+ <div class="card"><h2>Bilan de l’élève</h2>${s.bil?bilan(s.bil):''}${s.stat.log.length?`<p class="fn" style="margin-top:.4rem;color:var(--ko)">${s.stat.log.map(esc).join(' · ')}</p>`:''}</div>
+ <details class="g"><summary>🪪 Le client passe une carte au valideur</summary><div><p class="fn">Le numéro C correspond à la carte de la planche imprimée.</p><div class="segs">${CARDS.map(([v,n,l])=>btn('card',v,'<b>'+n+'</b> · '+l)).join('')}</div></div></details>
+ <details class="g"><summary>💶 Paiement et caisse</summary><div><div class="segs">${btn('cbForce','','Présenter la carte au terminal','p')}${btn('cancelPay','','Annuler le paiement en cours')}${btn('annul','','Annuler la dernière vente')}</div><p class="fn" style="margin:.5rem 0 .3rem">Tiroir : <b>${eur(s.drw)}</b>${s.drwOpen?' (ouvert)':' (fermé)'}</p><div class="segs">${btn('drwToggle','',s.drwOpen?'Fermer le tiroir':'Ouvrir le tiroir')}${btn('drwReset','','Remettre le fond de caisse')}</div></div></details>
+ <details class="g"><summary>🚌 Incidents et messages</summary><div><div class="segs">${btn('traf','b','Retard +3 min')}${btn('traf','l','Avance −2 min')}${btn('traf','g',s.gps?'Couper le GPS':'Rétablir le GPS')}${btn('traf','r',s.radio?'Couper la radio':'Rétablir la radio')}${btn('stop','','🔴 Bouton STOP voyageur')}${btn('call','','📞 Appel phonie','p')}</div>
+  <p class="fn" style="margin:.6rem 0 .3rem"><b>Message du PCC au conducteur</b></p><div class="segs">${PCC.map(([v,l])=>btn('pcc',v,l)).join('')}</div><div class="row" style="margin-top:.4rem"><input class="fin" id="inPcc" placeholder="Ou écris un message libre"><button class="fb p" data-pcc="1">Envoyer</button></div></div></details>`}
+/* ---------- onglet 3 : réglages ---------- */
+function pReg(s){const c=s.cfg||{};
+ return `<div><p class="stp">Réglages</p><div class="hint">Les exercices règlent déjà ce qu’il faut. Tu n’as besoin de venir ici que pour des cas particuliers.</div></div>
+ <div class="card"><h2>👤 Nouvel élève conducteur</h2><p class="fn" style="margin-bottom:.5rem">Remet tout à zéro pour le prochain élève : ventes, statistiques, tiroir-caisse, messages.</p><button class="big" style="background:var(--ko)" data-reset="1">${confirmReset===1?'Confirmer : tout remettre à zéro':'Nouvel élève'}</button></div>
+ <details class="g"><summary>💶 Caisse</summary><div><div class="sec"><b>Fond de caisse au départ</b>${seg('fond',[[20,'20 €'],[30,'30 €'],[50,'50 €']],c.fond)}</div><div class="sec"><b>Plus gros billet accepté</b>${seg('maxBill',[[10,'10 €'],[20,'20 €'],[50,'50 €']],c.maxBill)}</div><div class="sec"><b>Si le conducteur rend une mauvaise monnaie</b>${seg('block',[[true,'Bloquer la vente'],[false,'Accepter et compter une erreur']],c.block)}</div>
+  <p class="fn"><b>Contenu du tiroir</b> (pour corriger)</p><table>${(s.den||[]).map(([d,n])=>`<tr><td>${d>=1?d+' €':Math.round(d*100)+' c'}</td><td class="n"><button class="fb" data-f="drwSub" data-v="${d}">−</button> <b style="display:inline-block;min-width:2rem;text-align:center">${n}</b> <button class="fb" data-f="drwAdd" data-v="${d}">+</button></td></tr>`).join('')}</table><div class="segs" style="margin-top:.4rem">${btn('drwEmpty','','Vider le tiroir','r')}</div></div></details>
+ <details class="g"><summary>💳 Carte bancaire</summary><div><div class="sec"><b>Réponse du terminal</b>${seg('cbRes',[['ok','Acceptée'],['ref','Refusée'],['exp','Carte expirée'],['sol','Provision insuffisante'],['off','Réseau absent']],c.cbRes)}</div><div class="sec"><b>Plafond sans contact</b>${seg('ncl',[[30,'30 €'],[50,'50 €'],[100,'100 €']],c.ncl)}</div><div class="sec"><b>Plafond sans réseau</b>${seg('off',[[0,'Aucun'],[20,'20 €'],[30,'30 €']],c.off)}</div><div class="sec"><b>Code secret demandé au client</b><div class="row"><input class="fin" id="inPin" inputmode="numeric" maxlength="4" value="${esc(c.pin)}"><button class="fb p" data-in="pin" data-src="inPin">Envoyer</button></div></div></div></details>
+ <details class="g"><summary>⏱ Temps et déplacement</summary><div><div class="sec"><b>Heure du pupitre</b>${seg('realTime',[[true,'Heure réelle'],[false,'Heure simulée']],c.realTime)}</div><div class="sec"><b>Vitesse de la simulation</b>${seg('speed',[[1,'Normale'],[10,'×10'],[30,'×30']],c.speed)}</div><div class="sec"><b>Passage d’un arrêt au suivant</b>${seg('auto',[[false,'À la main'],[true,'Automatique']],c.auto)}</div></div></details>
+ <details class="g"><summary>📱 Tablette</summary><div><div class="sec"><b>Bouton « Formateur » sur la tablette</b>${seg('hideF',[[false,'Visible'],[true,'Masqué']],!!c.hideF)}<p class="fn">Masqué : appui long de 3 s sur « PUPITRE CONDUCTEUR » pour le rouvrir.</p></div><div class="sec"><b>Code pour ouvrir le menu formateur</b><div class="row"><input class="fin" id="inCode" inputmode="numeric" maxlength="6" value="${esc(c.code)}" placeholder="vide = aucun"><button class="fb p" data-in="code" data-src="inCode">Envoyer</button></div></div><p class="fn">Écran de la tablette maintenu allumé : ${s.awake?'oui':'à confirmer (touche la tablette une fois)'}.</p></div></details>
+ <details class="g"><summary>⚙ Autres</summary><div><div class="segs"><button class="fb r" data-cfgreset="1">${confirmReset===2?'Confirmer : réglages d’origine + nouvel élève':'Remettre tous les réglages d’origine'}</button><button class="fb" data-unlink="1">Déconnecter ce téléphone</button></div></div></details>`}
+const HELP=`<h2>Comment ça marche ?</h2><ol><li><b>Choisis un exercice</b> dans l’onglet 🎓 Exercices.</li><li><b>Donne au client</b> les papiers indiqués (cartes C, billets) : ils sont sur la planche imprimée.</li><li><b>Explique</b> à chaque élève ce qu’il doit faire : tout est écrit à l’écran.</li><li>Appuie sur <b>▶ Lancer</b>. Le conducteur travaille sur la tablette, le client joue son rôle.</li><li>Quand le conducteur vend, l’écran te dit <b>quel ticket remettre</b> (numéro de la planche).</li><li>Appuie sur <b>Terminer</b> : tu vois si c’est réussi, avec les points à discuter.</li><li>Pour un nouvel élève conducteur : <b>Nouvel élève</b>.</li></ol><p class="fn"><b>Problème ?</b> Si la pastille en haut n’est pas verte, vérifie le partage de connexion et rouvre la page. Les onglets 📡 Direct et ⚙ Réglages servent aux cas particuliers.</p><button class="big" id="hclose">J’ai compris</button>`;
+function paint(){paintDot();const M=$('main'),N=$('nav');
+ if(phase==='intro'){N.hidden=true;M.innerHTML=`<div class="card"><h2>Relier ce téléphone à la tablette</h2><ol class="steps"><li>Active le <b>partage de connexion</b> de l’iPhone et connecte la tablette dessus.</li><li>Sur la tablette : <b>⚙ Formateur › Session › Connecter le téléphone du formateur</b>.</li><li>Scanne le QR code affiché avec l’<b>appareil photo de l’iPhone</b> et ouvre le lien.</li><li>C’est connecté tout seul. Seulement si ça n’aboutit pas (pas de 5G), l’iPhone affiche un QR code à montrer à la caméra de la tablette.</li></ol></div>`;return}
+ if(phase==='pair'){N.hidden=true;M.innerHTML=`<div class="card"><h2>Connexion à la tablette…</h2><p class="fn" style="word-break:break-word">Relais internet : ${mq?esc(mq.diag()):'aucun (lien sans relais)'}</p><p class="fn">${Date.now()-pairT>7000?'La connexion automatique n’a pas abouti. Montre ce QR code à la caméra de la tablette (liaison directe, sans internet).':'Patiente quelques secondes : la connexion se fait toute seule.'}</p></div>
   ${ANS&&Date.now()-pairT>7000?`<div class="card"><div class="qrw"><canvas id="aq"></canvas></div><details style="margin-top:.5rem"><summary class="fn">Code à saisir à la main</summary><div class="code">${esc(ANS)}</div></details></div>`:`<div class="card"><p class="fn">${Date.now()-pairT>7000?'Liaison directe impossible sur ce téléphone : il reste le relais internet ci-dessus.':'Préparation du QR code…'}</p></div>`}`;
   if(ANS)QR.draw($('aq'),ANS,6);return}
- const s=ST;if(!s)return;const c=s.cfg||{};const P=s.pay;
- const tabs=[['live','Direct'],['pay','Paiement'],['caisse','Caisse'],['expl','Exploitation'],['voy','Voyageurs'],['sess','Session']];
- let h=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${TAB===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
- if(s.alarm)h+=`<div class="alert ko">🚨 ALARME déclenchée par le conducteur <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="alarmOff">Lever</button></div>`;
- if(s.phonie===1)h+=`<div class="alert wa">📞 Le conducteur demande la phonie <button class="fb" style="margin-left:.4rem;color:var(--ink)" data-f="phonieOff">Acquitter</button></div>`;
- if(s.stopReq)h+=`<div class="alert wa">🔴 Arrêt demandé par un voyageur</div>`;
- if(TAB==='live'){const L=s.line;
-  h+=`<div class="card"><div class="live">
-   <div class="kpi wide"><small>Écran du pupitre</small><b>${esc(SCRN[s.scr]||s.tit)}</b> <span class="fn">${esc(s.tit)}</span></div>
-   <div class="kpi"><small>Heure pupitre</small><b>${esc(s.clk)}</b></div><div class="kpi"><small>Conducteur · service</small><b>${esc(s.mat||'—')} · ${esc(s.svc||'—')}</b></div>
-   ${L?`<div class="kpi wide"><small>${L.ph==='roule'?'Prochain arrêt':'À l’arrêt'}</small><b><span class="pill" style="background:${esc(L.col)};color:${esc(L.fg)}">${esc(L.n)}</span> ${esc(L.stop)}</b><div class="fn">→ ${esc(L.dest)}${L.d!==null?` · ${L.d< -1?'<b style="color:var(--ko)">avance '+(-L.d)+' min</b>':L.d>3?'<b style="color:var(--wa)">retard +'+L.d+' min</b>':'à l’heure'}`:' · avant départ'}</div></div>`:''}
-   ${P?`<div class="kpi wide" style="background:#fff6dc"><small>Encaissement en cours · ${P.m==='esp'?'espèces':'carte bancaire'}</small><b>${eur(s.tot)}</b>${P.m==='esp'?`<div>Reçu ${eur(P.recu)}${P.st==='rendu'?` · à rendre <b>${eur(P.due)}</b> · en main <b style="color:${Math.abs(P.tray-P.due)<.001?'var(--ok)':'var(--wa)'}">${eur(P.tray)}</b>`:''}</div>`:`<div>${{wait:'Attente de la carte',ins:'Insertion demandée',pin:'Saisie du code',auth:'Autorisation…',ko:'Refusé',bloq:'Carte bloquée'}[P.st]||''}</div>`}</div>`:s.tot?`<div class="kpi wide"><small>Panier</small><b>${eur(s.tot)}</b></div>`:''}
-   <div class="kpi"><small>Tiroir-caisse${s.drwOpen?' (ouvert)':''}</small><b>${eur(s.drw)}</b></div><div class="kpi"><small>Ventes · erreurs de rendu</small><b>${s.stat.v} · <span style="color:${s.stat.e?'var(--ko)':'inherit'}">${s.stat.e}</span></b></div>
-   ${s.val?`<div class="kpi wide"><small>Dernière validation</small><b style="color:${s.val.r==='ok'?'var(--ok)':s.val.r==='wa'?'var(--wa)':'var(--ko)'}">${esc(s.val.m)}</b></div>`:''}
-   ${s.client?`<div class="kpi wide"><small>Client affiché au conducteur</small>${esc(s.client)}</div>`:''}
-   ${s.closed?`<div class="kpi wide"><small>Clôture</small><b>Écart ${eur(s.closed.ec)}</b> · déclaré ${eur(s.closed.decl)} / théorique ${eur(s.closed.theo)}</div>`:''}
-  </div></div>
-  <div class="card"><h2>Bilan de l’élève</h2>${s.bil?bilan(s.bil):''}</div>
-  <div class="card"><h2>Dernières ventes</h2>${s.last.length?`<table>${s.last.map(j=>`<tr class="${j.ann?'ann':''}"><td>${esc(j.t)}<br><small>n°${j.n}</small></td><td>${esc(j.it)}<br><small>${j.m==='esp'?'Espèces · reçu '+eur(j.recu)+' · rendu '+eur(j.ren):j.m==='cb'?'Carte bancaire':'Gratuit'}</small></td><td class="n">${eur(j.tot)}</td></tr>`).join('')}</table>`:'<p class="fn">Aucune vente.</p>'}${s.stat.log.length?`<p class="fn" style="margin-top:.4rem;color:var(--ko)">${s.stat.log.map(esc).join(' · ')}</p>`:''}</div>`}
- else if(TAB==='pay')h+=`<div class="card"><div class="sec"><b>Réponse de la banque</b>${seg('cbRes',[['ok','Acceptée'],['ref','Refusée'],['exp','Carte expirée'],['sol','Provision insuffisante'],['off','Réseau absent']],c.cbRes)}</div>
-  <div class="sec"><b>Plafond sans contact</b>${seg('ncl',[[30,'30 €'],[50,'50 €'],[100,'100 €']],c.ncl)}</div><div class="sec"><b>Plafond hors ligne</b>${seg('off',[[0,'Aucun'],[20,'20 €'],[30,'30 €']],c.off)}</div>
-  <div class="sec"><b>Paiement en cours</b><div class="segs">${btn('cbForce','','Présenter la carte au TPE','p')}${btn('cancelPay','','Annuler le paiement en cours','r')}${btn('annul','','Annuler la dernière vente')}</div><p class="fn">${P?'Un encaissement est en cours.':'Aucun encaissement en cours.'}</p></div>
-  <div class="sec"><b>Code secret de la carte client</b><div class="row"><input class="fin" id="inPin" inputmode="numeric" maxlength="4" value="${esc(c.pin)}"><button class="fb p" data-in="pin" data-src="inPin">Envoyer</button></div></div></div>`;
- else if(TAB==='caisse')h+=`<div class="card"><div class="sec"><b>Fond de caisse (prochaine prise de service)</b>${seg('fond',[[20,'20 €'],[30,'30 €'],[50,'50 €']],c.fond)}</div>
-  <div class="sec"><b>Plus gros billet accepté</b>${seg('maxBill',[[10,'10 €'],[20,'20 €'],[50,'50 €']],c.maxBill)}</div>
-  <div class="sec"><b>Rendu incorrect</b>${seg('block',[[true,'Bloqué'],[false,'Accepté, compté en erreur']],c.block)}</div>
-  <div class="sec"><b>Tiroir : ${eur(s.drw)}${s.drwOpen?' (ouvert)':' (fermé)'}</b><div class="segs">${btn('drwToggle','',s.drwOpen?'Fermer le tiroir':'Ouvrir le tiroir')}${btn('drwReset','','Remettre le fond de caisse')}${btn('drwEmpty','','Vider le tiroir','r')}</div></div>
-  <div class="sec"><b>Contenu du tiroir (ajuster)</b><table>${(s.den||[]).map(([d,n])=>`<tr><td>${d>=1?d+' €':Math.round(d*100)+' c'}</td><td class="n"><button class="fb" data-f="drwSub" data-v="${d}">−</button> <b style="display:inline-block;min-width:2rem;text-align:center">${n}</b> <button class="fb" data-f="drwAdd" data-v="${d}">+</button></td></tr>`).join('')}</table></div>
-  <div class="sec"><b>Bilan de caisse</b>${s.bil?bilan(s.bil):''}</div></div>`;
- else if(TAB==='expl')h+=`<div class="card"><div class="sec"><b>Trafic</b><div class="segs">${btn('traf','b','Retard +3 min')}${btn('traf','l','Avance −2 min')}${btn('traf','g',s.gps?'Couper le GPS':'Rétablir le GPS')}${btn('traf','r',s.radio?'Couper la radio':'Rétablir la radio')}${btn('stop','','🔴 Bouton STOP voyageur')}${s.alarm?btn('alarmOff','','Lever l’alarme','r'):''}${s.phonie?btn('phonieOff','','Acquitter la phonie'):''}</div></div>
-  <div class="sec"><b>Message du PCC</b><div class="segs">${PCC.map(([v,l])=>btn('pcc',v,l)).join('')}${btn('call','','📞 Appel phonie','p')}</div>
-   <div class="row"><input class="fin" id="inPcc" placeholder="Message libre au conducteur"><button class="fb p" data-pcc="1">Envoyer</button></div></div>
-  <div class="sec"><b>Heure</b>${seg('realTime',[[true,'Réelle'],[false,'Simulée']],c.realTime)}</div>
-  <div class="sec"><b>Vitesse de simulation</b>${seg('speed',[[1,'×1'],[10,'×10'],[30,'×30']],c.speed)}</div>
-  <div class="sec"><b>Progression entre arrêts</b>${seg('auto',[[false,'Manuelle'],[true,'Automatique']],c.auto)}</div></div>`;
- else if(TAB==='voy')h+=`<div class="card"><div class="sec"><b>Client affiché au conducteur</b><div class="segs">${btn('client','','🎲 Client au hasard','p')}${s.client?btn('clientOff','','Effacer'):''}</div>
-   <div class="row"><input class="fin" id="inCli" placeholder="Ex. : « Deux tickets », donne 10 €"><button class="fb p" data-cli="1">Afficher</button></div></div>
-  <div class="sec"><b>Le voyageur présente au valideur</b><div class="segs">${CARDS.map(([v,l],i)=>btn('card',v,'<b>C'+(i+1)+'</b> · '+l)).join('')}</div></div></div>`;
- else h+=`<div class="card"><div class="sec"><b>Bouton « Formateur » sur la tablette</b>${seg('hideF',[[false,'Visible'],[true,'Masqué']],!!c.hideF)}<p class="fn">Masqué : appui long 3 s sur « PUPITRE CONDUCTEUR » pour le rouvrir.</p></div>
-  <div class="sec"><b>Code formateur sur la tablette</b><div class="row"><input class="fin" id="inCode" inputmode="numeric" maxlength="6" value="${esc(c.code)}" placeholder="vide = aucun"><button class="fb p" data-in="code" data-src="inCode">Envoyer</button></div></div>
-  <div class="sec"><b>Bilan de l’élève actuel</b>${s.bil?bilan(s.bil):''}</div>
-  <div class="sec"><b>Passer à un autre élève</b><div class="segs"><button class="fb r" data-reset="1">${confirmReset===1?'Confirmer : nouvel élève, tout remettre à zéro':'👤 Nouvel élève'}</button></div><p class="fn">Éteint le pupitre et remet à zéro : prise de service, ventes, statistiques, messages, alarme, client, tiroir-caisse (fond de caisse réglé) et ticket affiché. Les réglages et la liaison avec la tablette sont conservés.</p></div>
-  <div class="sec"><b>Réglages par défaut</b><div class="segs"><button class="fb r" data-cfgreset="1">${confirmReset===2?'Confirmer : réglages par défaut + nouvel élève':'⚙ Remettre les réglages par défaut'}</button></div></div>
-  <div class="sec"><b>Liaison</b><div class="segs"><button class="fb" data-unlink="1">Déconnecter ce téléphone</button></div></div>
-  <p class="fn">Écran de la tablette maintenu allumé : ${s.awake?'oui':'à confirmer (toucher la tablette une fois)'}.</p></div>`;
- const y=scrollY;M.innerHTML=h;scrollTo(0,y)}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;confirmReset=0;paint();return}
- const f=e.target.closest('[data-f]');if(f){if(send({t:'f',f:f.dataset.f,v:f.dataset.v,k:f.dataset.k})){f.style.opacity=.5;setTimeout(()=>f.style.opacity='',300);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}return}
- const i=e.target.closest('[data-in]');if(i){send({t:'in',k:i.dataset.in,v:$(i.dataset.src).value});toast('Envoyé');return}
- if(e.target.closest('[data-cli]')){const v=$('inCli').value.trim();if(v){send({t:'f',f:'clientTxt',v});toast('Client affiché')}return}
- if(e.target.closest('[data-reset]')){if(confirmReset!==1){confirmReset=1;paint();setTimeout(()=>{if(confirmReset===1){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'newStudent'});toast('Nouvel élève : tout est remis à zéro')}return}
- if(e.target.closest('[data-cfgreset]')){if(confirmReset!==2){confirmReset=2;paint();setTimeout(()=>{if(confirmReset===2){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'cfgReset'});toast('Réglages par défaut')}return}
- if(e.target.closest('[data-pcc]')){const v=$('inPcc').value.trim();if(v){send({t:'f',f:'pccTxt',v});$('inPcc').value='';toast('Message envoyé')}return}
- if(e.target.closest('[data-unlink]')){try{localStorage.removeItem('saeivLink')}catch(_){}try{mq&&mq.close();dc&&dc.close();pc&&pc.close()}catch(_){}mq=dc=pc=null;ST=null;phase='intro';paint()}});
+ const s=ST;if(!s)return;
+ N.hidden=false;N.innerHTML=[['exo','🎓','Exercices'],['live','📡','Direct'],['reg','⚙','Réglages']].map(([k,i,l])=>`<button class="${NAV===k?'on':''}" data-nav="${k}"><i>${i}</i>${l}</button>`).join('');
+ const y=scrollY,focus=document.activeElement&&document.activeElement.id;
+ const open=[...M.querySelectorAll('details.g[open]')].map(d=>d.querySelector('summary').textContent);
+ M.innerHTML=NAV==='exo'?pExo(s):NAV==='live'?pLive(s):pReg(s);
+ M.querySelectorAll('details.g').forEach(d=>{if(open.includes(d.querySelector('summary').textContent))d.open=true});scrollTo(0,y)}
+document.addEventListener('click',e=>{const q=(sel)=>e.target.closest(sel);let t;
+ if(q('#hq')){$('helpc').innerHTML=HELP;$('help').hidden=false;return}
+ if(q('#hclose')||e.target===$('help')){$('help').hidden=true;return}
+ if(t=q('[data-nav]')){NAV=t.dataset.nav;confirmReset=0;paint();scrollTo(0,0);return}
+ if(t=q('[data-cat]')){CAT=t.dataset.cat;paint();return}
+ if(t=q('[data-sc]')){SEL=t.dataset.sc;V='brief';paint();scrollTo(0,0);return}
+ if(q('[data-back]')){V='home';paint();scrollTo(0,0);return}
+ if(q('[data-go]')){const S=sc(SEL);if(!S)return;SOLO=!!($('solo')&&$('solo').checked);const p=S.pupitre||{};
+  if(send({t:'f',f:'exoStart',v:JSON.stringify({id:S.id,cbRes:p.cbRes||'ok',maxBill:p.maxBill||20,solo:SOLO,txt:S.role})})){RUN={id:S.id,t:Date.now()};V='run';paint();scrollTo(0,0)}return}
+ if(q('[data-end]')){const S=sc(RUN.id),r=evaluate(S,ST);RES={id:S.id,L:r.L,ok:r.ok};if(ST.exo)IGN=ST.exo.t;send({t:'f',f:'exoEnd'});RUN=null;V='res';paint();scrollTo(0,0);return}
+ if(q('[data-abort]')){if(ST.exo)IGN=ST.exo.t;send({t:'f',f:'exoEnd'});RUN=null;V='home';paint();return}
+ if(q('[data-next]')){RES=null;V='home';paint();scrollTo(0,0);return}
+ if(t=q('[data-again]')){SEL=t.dataset.again;RES=null;V='brief';paint();scrollTo(0,0);return}
+ const f=q('[data-f]');if(f){if(send({t:'f',f:f.dataset.f,v:f.dataset.v,k:f.dataset.k})){f.style.opacity=.5;setTimeout(()=>f.style.opacity='',300);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}return}
+ const i=q('[data-in]');if(i){send({t:'in',k:i.dataset.in,v:$(i.dataset.src).value});toast('Envoyé');return}
+ if(q('[data-reset]')){if(confirmReset!==1){confirmReset=1;paint();setTimeout(()=>{if(confirmReset===1){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'newStudent'});RUN=null;RES=null;V='home';toast('Nouvel élève : tout est remis à zéro');paint()}return}
+ if(q('[data-cfgreset]')){if(confirmReset!==2){confirmReset=2;paint();setTimeout(()=>{if(confirmReset===2){confirmReset=0;paint()}},4000)}else{confirmReset=0;send({t:'f',f:'cfgReset'});RUN=null;V='home';toast('Réglages d’origine rétablis');paint()}return}
+ if(q('[data-pcc]')){const v=$('inPcc').value.trim();if(v){send({t:'f',f:'pccTxt',v});$('inPcc').value='';toast('Message envoyé')}return}
+ if(q('[data-unlink]')){try{localStorage.removeItem('saeivLink')}catch(_){}try{mq&&mq.close();dc&&dc.close();pc&&pc.close()}catch(_){}mq=dc=pc=null;ST=null;phase='intro';paint()}});
 const h=new URLSearchParams(location.hash.slice(1)),O=h.get('o'),R=h.get('r'),K=h.get('k');
 if(O||R){history.replaceState(null,'',location.pathname);start(O,R,K)}
 else{let L=null;try{L=JSON.parse(localStorage.getItem('saeivLink')||'null')}catch(e){}if(L&&Date.now()-L.t<12*3600e3)start(null,L.R,L.K);else paint()}

@@ -411,7 +411,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1795702592';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796030655';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -680,6 +680,9 @@ const drwInit=()=>{const c=FONDS[CFG.fond]||FONDS[30];const d={};DEN.forEach(v=>
 const sumOf=o=>Math.round(DEN.reduce((a,v)=>a+v*(o[v]||0),0)*100)/100;
 const drwTotal=()=>sumOf(S.drw);
 const STAT={ventes:0,errR:0,log:[]};
+let EXO=null;
+const bilNow=()=>{const J=S.journal.filter(j=>!j.ann);const ca=x=>Math.round(J.filter(j=>x(j)).reduce((a,j)=>a+j.tot,0)*100)/100;const esp=ca(j=>j.mode==='esp');const th=Math.round((sumOf(drwInit())+esp)*100)/100;
+ return{n:J.length,ann:S.journal.length-J.length,ca:ca(j=>true),esp,cb:ca(j=>j.mode==='cb'),grt:J.filter(j=>j.mode==='grt').length,th,ec:Math.round((drwTotal()-th)*100)/100,vals:S.vals.length,valsKo:S.vals.filter(v=>v.r!=='ok').length}};
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
 function freshSession(){const sk='urbain';S=S0();S.skin=sk;S.drw=drwInit();S.tray={};S.drwOpen=false;S.speed=CFG.speed;S.auto=CFG.auto;S.cbRes=CFG.cbRes;if(CFG.realTime)S.clock=nowMin();S.slip=null;S.tpeSlip=null;S.client=null}
 
@@ -744,7 +747,7 @@ function shake(sel){const e=document.querySelector(sel);if(!e)return;e.classList
 const TZ={as:5,ar:9,c10:13},TT={plein:0,jeune:1,reduit:2,grat:3},TFIX={tab:1,sol:2,p24:3,grt:4,abm:17,abh:18,pm:19};
 const tkNum=x=>x.id==='z'?TZ[x.type]+TT[x.tarif]:TFIX[x.id]||0;
 const nn=n=>String(n).padStart(2,'0');
-function tkList(j){return j.items.map(x=>({n:tkNum(x),q:x.q,lab:x.n,d:x.id==='z'?x.d:''}))}
+function tkList(j){const l=j.items.map(x=>({n:tkNum(x),q:x.q,lab:x.n,d:x.id==='z'?x.d:''}));if(j.mode==='cb')l.push({n:20,q:1,lab:'Reçu carte bancaire',d:''});return l}
 const _done=SCR.done;SCR.done=()=>{const o=_done(),j=S.lastTk;if(j&&j.items)o.h=o.h.replace('<div class="row">',`<div class="tkn">${tkList(j).map(t=>`<span><b>N° ${nn(t.n)}</b>${t.q>1?' ×'+t.q:''} ${esc(t.lab)}${t.d?`<small>à compléter : ${esc(t.d)}</small>`:''}</span>`).join('')}${j.mode==='cb'?'<span><b>N° 20</b> Ticket CB client</span>':''}</div><div class="row">`);return o};
 /* ---- Ticket imprimé ---- */
 function printSlip(){S.slip=S.lastTk;beep(900,.05,6,.02,'square')}
@@ -808,7 +811,12 @@ function doF(f,v,k){
  else if(f==='client'){const c=CLIENTS[Math.floor(Math.random()*CLIENTS.length)]();S.client=c.t;if(c.cb){S.cbRes=c.cb}else S.cbRes=CFG.cbRes;if(c.card)A.card(c.card)}
  else if(f==='clientTxt'){S.client=v||null}
  else if(f==='clientOff')S.client=null;
- else if(f==='reset'||f==='newStudent'){freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];$('fm').hidden=true;unlocked=false;if(f==='newStudent')toast('Nouvel élève : session, caisse et statistiques remises à zéro')}
+ else if(f==='reset'||f==='newStudent'){freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];$('fm').hidden=true;unlocked=false;if(f==='newStudent'){EXO=null}if(f==='newStudent')toast('Nouvel élève : session, caisse et statistiques remises à zéro')}
+ else if(f==='exoStart'){let o={};try{o=JSON.parse(v||'{}')}catch(e){}
+  if(o.cbRes)CFG.cbRes=o.cbRes;if(o.maxBill)CFG.maxBill=+o.maxBill;saveCfg();S.cbRes=CFG.cbRes;S.slip=null;S.client=o.solo&&o.txt?String(o.txt).slice(0,300):null;S.banner=null;
+  if(drwTotal()<40){S.drw=drwInit();S.tray={}}
+  const b=bilNow();EXO={t:Date.now(),id:o.id||'',n:b.n,ca:b.ca,esp:b.esp,cb:b.cb,e:STAT.errR,drw:drwTotal(),vk:b.valsKo,vn:b.vals};toast('Exercice lancé')}
+ else if(f==='exoEnd'){EXO=null;S.client=null;S.slip=null}
  else if(f==='cfgReset'){Object.keys(CFG).forEach(k=>{if(k!=='code')CFG[k]=CFG0[k]});saveCfg();freshSession();STAT.ventes=0;STAT.errR=0;STAT.log=[];applyHide();toast('Réglages par défaut')}
  else if(f==='alarmOff'){S.alarm=0;toast('Alarme levée')}
  else if(f==='phonieOff'){S.phonie=0}
@@ -884,11 +892,10 @@ function snap(){const C=S.course,P=S.pay,o=SCR[S.screen]();
  return{scr:S.screen,tit:o.t,mat:S.mat,svc:S.svcNo,clk:hm(S.clock),
   line:C?{n:C.L.n,col:C.L.col,fg:C.L.fg,dest:C.dest,stop:(S.phase==='roule'&&C.st[S.si+1]?C.st[S.si+1]:C.st[S.si]).n,ph:S.phase,d:S.started?Math.round(delay()):null}:null,
   pay:P?{m:P.mode,st:P.st||'',recu:P.recu||0,due:P.due||0,tray:sumOf(S.tray)}:null,tot:cartTotal(),drw:drwTotal(),drwOpen:!!S.drwOpen,
-  bil:(()=>{const J=S.journal.filter(j=>!j.ann);const ca=x=>Math.round(J.filter(j=>x(j)).reduce((a,j)=>a+j.tot,0)*100)/100;const esp=ca(j=>j.mode==='esp');const th=Math.round((sumOf(drwInit())+esp)*100)/100;
-   return{n:J.length,ann:S.journal.length-J.length,ca:ca(j=>true),esp,cb:ca(j=>j.mode==='cb'),grt:J.filter(j=>j.mode==='grt').length,th,ec:Math.round((drwTotal()-th)*100)/100,vals:S.vals.length,valsKo:S.vals.filter(v=>v.r!=='ok').length}})(),
+  bil:bilNow(),exo:EXO,slip:S.slip?tkList(S.slip).map(t=>({n:t.n,q:t.q,l:t.lab})):null,
   den:DEN.map(d=>[d,S.drw[d]||0]),
   cfg:CFG,stat:{v:STAT.ventes,e:STAT.errR,log:STAT.log.slice(-3)},client:S.client,gps:S.gps,radio:S.radio,alarm:S.alarm,phonie:S.phonie,stopReq:S.stopReq,
-  last:S.journal.slice(-4).reverse().map(j=>({n:j.n,t:hm(j.time),it:j.items.map(x=>(x.q>1?x.q+'× ':'')+x.n).join(', '),m:j.mode,tot:j.tot,recu:j.recu,ren:j.rendu,ann:!!j.ann})),
+  last:S.journal.slice(-4).reverse().map(j=>({tk:tkList(j).map(t=>t.n+(t.q>1?'×'+t.q:'')),n:j.n,t:hm(j.time),it:j.items.map(x=>(x.q>1?x.q+'× ':'')+x.n).join(', '),m:j.mode,tot:j.tot,recu:j.recu,ren:j.rendu,ann:!!j.ann})),
   val:S.valRes,closed:S.closed,awake:AWAKE.ok}}
 let lastSnap='';
 function pushState(force){if(!RC.on)return;const s=snap(),j=JSON.stringify(s);if(force||j!==lastSnap){lastSnap=j;RC.send({t:'st',s})}}
