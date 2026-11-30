@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032728';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032879';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -676,7 +676,7 @@ const A={
  cbR:v=>{S.cbRes=v},led:v=>{S.led=v;paintGir()},panel:v=>{S.panel=v},ft:v=>{S.ft=v}
 };
 function cbAuth(){const P=S.pay;P.st='auth';render();setTimeout(()=>{if(!S.pay||S.pay.st!=='auth')return;const t=cartTotal(),r=S.cbRes;
- if(r==='ok'||(r==='off'&&t<=CFG.off))finalize('cb',{off:r==='off'});else{P.st='ko';P.msg={ref:'PAIEMENT REFUSÉ par la banque : proposer un autre mode',exp:'CARTE EXPIRÉE : proposer un autre mode',off:'Hors ligne : montant > plafond hors ligne (30 €), refusé',sol:'Provision insuffisante : refusé'}[r];bKo();render()}},1600)}
+ if(r==='ok'||(r==='off'&&t<=CFG.off)){finalize('cb',{off:r==='off'});render()}else{P.st='ko';P.msg={ref:'PAIEMENT REFUSÉ par la banque : proposer un autre mode',exp:'CARTE EXPIRÉE : proposer un autre mode',off:'Hors ligne : montant > plafond hors ligne (30 €), refusé',sol:'Provision insuffisante : refusé'}[r];bKo();render()}},450)}
 function finalize(mode,o={}){const tot=cartTotal(),n=++S.trx,C=S.course;
  const rec={n,time:S.clock,items:S.cart.map(x=>({...x})),tot,mode,recu:o.recu||0,rendu:o.rendu||0,off:o.off,line:C?C.L.n:'',stop:C?C.st[S.si].n:'',mat:S.mat};
  S.journal.push(rec);S.lastTk=rec;S.cart=[];S.pay=null;S.inter.dest=null;S.counts.m++;bOk();S.panel='imp';S.prev=[];nav('done')}
@@ -758,8 +758,8 @@ function shake(sel){const e=document.querySelector(sel);if(!e)return;e.classList
 const TZ={as:5,ar:9,c10:13},TT={plein:0,jeune:1,reduit:2,grat:3},TFIX={tab:1,sol:2,p24:3,grt:4,abm:17,abh:18,pm:19};
 const tkNum=x=>x.id==='z'?TZ[x.type]+TT[x.tarif]:TFIX[x.id]||0;
 const nn=n=>String(n).padStart(2,'0');
-function tkList(j){const l=j.items.map(x=>({n:tkNum(x),q:x.q,lab:x.n,d:x.id==='z'?x.d:''}));if(j.mode==='cb')l.push({n:20,q:1,lab:'Reçu carte bancaire',d:''});return l}
-const _done=SCR.done;SCR.done=()=>{const o=_done(),j=S.lastTk;if(j&&j.items)o.h=o.h.replace('<div class="row">',`<div class="tkn">${tkList(j).map(t=>`<span><b>N° ${nn(t.n)}</b>${t.q>1?' ×'+t.q:''} ${esc(t.lab)}${t.d?`<small>à compléter : ${esc(t.d)}</small>`:''}</span>`).join('')}${j.mode==='cb'?'<span><b>N° 20</b> Ticket CB client</span>':''}</div><div class="row">`);return o};
+function tkList(j){const l=j.items.map(x=>({n:tkNum(x),q:x.q,lab:x.n,d:x.id==='z'?x.d:''}));if(j.mode==='cb')l.push({n:20,q:1,lab:'Ticket CB client',d:''});return l}
+const _done=SCR.done;SCR.done=()=>{const o=_done(),j=S.lastTk;if(j&&j.items)o.h=o.h.replace('<div class="row">',`<div class="tkn">${tkList(j).map(t=>`<span><b>N° ${nn(t.n)}</b>${t.q>1?' ×'+t.q:''} ${esc(t.lab)}${t.d?`<small>à compléter : ${esc(t.d)}</small>`:''}</span>`).join('')}</div><div class="row">`);return o};
 /* ---- Ticket imprimé ---- */
 function printSlip(){S.slip=S.lastTk;beep(900,.05,6,.02,'square')}
 function tkTxt(j){const sep='-'.repeat(26),L=(a,b='')=>{a=String(a);b=String(b);return a+' '.repeat(Math.max(1,26-a.length-b.length))+b};
