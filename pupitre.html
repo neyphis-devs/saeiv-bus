@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032205';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032210';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -878,7 +878,7 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   const url=new URL('formateur.html',location.href).href.split('#')[0]+'#o='+encodeURIComponent(code)+'&r='+room+'&k='+B64U(kb);
   ui(`<div class="phd"><span class="pico">📱</span><div><div class="pt">Connecter le téléphone du formateur</div><div class="psub">Une seule fois, en 3 gestes</div></div></div>
 <div class="pgrid"><div class="pqcard"><canvas id="pq"></canvas><div class="pscan">Scanne avec l’appareil photo du téléphone</div></div>
-<div class="pright"><ol class="pst2"><li><i>1</i><span>Active le <b>partage de connexion</b> du téléphone et connecte la tablette dessus.</span></li><li><i>2</i><span>Ouvre l’<b>appareil photo</b> de l’iPhone et vise le QR code.</span></li><li><i>3</i><span>Touche le <b>lien</b> qui apparaît : la connexion se fait toute seule.</span></li></ol>
+<div class="pright"><ol class="pst2"><li><i>1</i><span>Active le <b>partage de connexion</b> du téléphone et connecte la tablette dessus.</span></li><li><i>2</i><span>Ouvre l’<b>appareil photo</b> du téléphone et vise le QR code.</span></li><li><i>3</i><span>Touche le <b>lien</b> qui apparaît : la connexion se fait toute seule.</span></li></ol>
 <div class="pstat" id="pdiag"></div></div></div>
 <div class="prow"><button class="fb" data-p2="cancel">Fermer</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}const d=mq?mq.diag():'';const ok=/OK/.test(d);e.className='pstat '+(ok?'ok':'wait');e.innerHTML=(ok?'<b>● Prêt à se connecter</b>':'<b>● Préparation de la liaison…</b>')+'<small>'+d+' · v'+UPD.B.slice(-5)+'</small>'},1000);
   QR.draw($('pq'),url,5)}
