@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032879';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032987';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -763,7 +763,7 @@ const _done=SCR.done;SCR.done=()=>{const o=_done(),j=S.lastTk;if(j&&j.items)o.h=
 /* ---- Ticket imprimé ---- */
 function printSlip(){S.slip=S.lastTk;beep(900,.05,6,.02,'square')}
 function tkTxt(j){const sep='-'.repeat(26),L=(a,b='')=>{a=String(a);b=String(b);return a+' '.repeat(Math.max(1,26-a.length-b.length))+b};
- return['  RÉSEAU VALMONT',' TITRE DE TRANSPORT',sep,L('Ligne '+j.line,'N° '+j.n),L(new Date().toLocaleDateString('fr-FR'),hm(j.time)),sep,...j.items.flatMap(x=>[L((x.q>1?x.q+'× ':'')+x.n.slice(0,18),eur(x.p*x.q)),' '+x.d.slice(0,25)]),sep,L('TOTAL',eur(j.tot)),j.mode==='esp'?L('Espèces',eur(j.recu))+'\n'+L('Rendu',eur(j.rendu)):j.mode==='cb'?L('Carte bancaire','OK'):'Gratuit',sep,'Valable 1 h dès la vente','Conservez votre titre'].join('\n')}
+ return['  RÉSEAU VALMONT',' TITRE DE TRANSPORT',sep,L('Ligne '+j.line,'N° '+j.n),L(new Date().toLocaleDateString('fr-FR'),hm(j.time)),sep,...j.items.flatMap(x=>[L((x.q>1?x.q+'× ':'')+x.n.slice(0,18),eur(x.p*x.q)),' '+x.d.slice(0,25)]),sep,L('TOTAL',eur(j.tot)),j.mode==='esp'?L('Espèces',eur(j.recu))+'\n'+L('Rendu',eur(j.rendu)):j.mode==='cb'?L('Carte bancaire','OK'):'Gratuit',sep,...(j.items.every(x=>['abm','abh','pm'].includes(x.id))?['Recharge à valider sur la carte']:['Valable 1 h dès la vente']),'Conservez votre titre'].join('\n')}
 function renderSlip(){$('slip').innerHTML=S.slip?`<button class="slip" data-a="slipTake"><div class="tkbig">${tkList(S.slip).map(t=>`<span>N° ${nn(t.n)}${t.q>1?' ×'+t.q:''}</span>`).join('')}</div><div class="tkhint">Prends ce ticket sur la planche</div><pre>${esc(tkTxt(S.slip))}</pre><span>Toucher pour remettre au voyageur</span></button>`:''}
 A.slipTake=()=>{S.slip=null};
 
