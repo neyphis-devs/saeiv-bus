@@ -292,6 +292,20 @@ body{height:100dvh;overflow:hidden;background:#cfd5da;-webkit-user-select:none;u
 .rcdot.on{background:#4fe08a;box-shadow:0 0 6px #4fe08a}.rcdot.wait{background:#ffc94d}.rcdot.lost{background:#ff5050}
 @media (max-aspect-ratio:1/1){.pgrid{grid-template-columns:minmax(0,1fr)}}
 
+.pbox{border-radius:1.3rem;padding:1.3rem 1.5rem 1rem;background:linear-gradient(180deg,#fff,#f3f6fa)}
+.phd{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}
+.pico{width:3rem;height:3rem;border-radius:.9rem;background:#2a5ba8;display:grid;place-items:center;font-size:1.6rem}
+.phd .pt{margin:0;font-size:1.6rem}.psub{color:#5b6b7b;font-size:.9rem}
+.pqcard{background:#fff;border:2px solid #dbe3ec;border-radius:1.1rem;padding:.9rem;text-align:center;box-shadow:0 6px 18px rgba(20,32,43,.08)}
+.pqcard #pq{max-width:19rem}
+.pscan{margin-top:.6rem;font-weight:700;color:#2a5ba8;font-size:.95rem}
+.pst2{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.8rem}
+.pst2 li{display:flex;gap:.8rem;align-items:flex-start;font-size:1.02rem;line-height:1.35}
+.pst2 i{flex:none;width:2rem;height:2rem;border-radius:50%;background:#2a5ba8;color:#fff;font:700 1rem/2rem sans-serif;text-align:center}
+.pstat{border-radius:.8rem;padding:.6rem .8rem;background:#eef1f5;color:#5b6b7b;display:grid;gap:.15rem}
+.pstat small{font-size:.75rem;opacity:.85}
+.pstat.ok{background:#e4f6ec;color:#17673b}.pstat.wait{background:#fff4d6;color:#8a5a00}
+
 </style>
 </head>
 <body>
@@ -409,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796031961';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796032085';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -862,9 +876,11 @@ const RC=(()=>{let pc=null,dc=null,st='off',scanT=null,stream=null,mq=null,via='
   const code=SIG.pack(pc.localDescription.sdp);
   if(!code.split('~')[4]){err('Aucune adresse réseau trouvée : la tablette n’est connectée à aucun Wi-Fi. Connecte-la au partage de connexion de l’iPhone.');return}
   const url=new URL('formateur.html',location.href).href.split('#')[0]+'#o='+encodeURIComponent(code)+'&r='+room+'&k='+B64U(kb);
-  ui(`<div class="pt">Connexion du formateur</div><div class="pgrid"><div><ol class="pst"><li>Active le partage de connexion de l’iPhone et connecte la tablette dessus.</li><li>Scanne ce QR code avec l’<b>appareil photo de l’iPhone</b>, puis ouvre le lien.</li><li>C’est tout : la connexion se fait toute seule.</li></ol><canvas id="pq"></canvas></div>
-   <div><p class="fn" id="pdiag" style="font-size:.85rem"></p></div></div>
-   <div class="prow"><button class="fb" data-p2="cancel">Annuler</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}e.textContent='Relais internet : '+(mq?mq.diag():'—')+' · version v'+UPD.B.slice(-5)},1000);
+  ui(`<div class="phd"><span class="pico">📱</span><div><div class="pt">Connecter le téléphone du formateur</div><div class="psub">Une seule fois, en 3 gestes</div></div></div>
+<div class="pgrid"><div class="pqcard"><canvas id="pq"></canvas><div class="pscan">Scanne avec l’appareil photo de l’iPhone</div></div>
+<div class="pright"><ol class="pst2"><li><i>1</i><span>Active le <b>partage de connexion</b> de l’iPhone et connecte la tablette dessus.</span></li><li><i>2</i><span>Ouvre l’<b>appareil photo</b> de l’iPhone et vise le QR code.</span></li><li><i>3</i><span>Touche le <b>lien</b> qui apparaît : la connexion se fait toute seule.</span></li></ol>
+<div class="pstat" id="pdiag"></div></div></div>
+<div class="prow"><button class="fb" data-p2="cancel">Fermer</button></div>`);const dg=setInterval(()=>{const e=$('pdiag');if(!e||st==='on'){clearInterval(dg);return}const d=mq?mq.diag():'';const ok=/OK/.test(d);e.className='pstat '+(ok?'ok':'wait');e.innerHTML=(ok?'<b>● Prêt à se connecter</b>':'<b>● Préparation de la liaison…</b>')+'<small>'+d+' · v'+UPD.B.slice(-5)+'</small>'},1000);
   QR.draw($('pq'),url,5)}
  async function camOn(){const w=$('pcamw');if(!w)return;stopCam();
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAMF},audio:false})}catch(e){stream=null}
