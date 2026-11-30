@@ -423,7 +423,7 @@ const RND=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return a};
 const B64U=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const UB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return[...atob(s)].map(c=>c.charCodeAt(0))};
 /* Mise à jour forcée : si une nouvelle version est publiée, vide les caches et recharge (différé tant qu'une séance est en cours) */
-const UPD=(()=>{const B='1796032987';let busyT=null,bar=null;
+const UPD=(()=>{const B='1796033067';let busyT=null,bar=null;
  const busy=()=>{try{return !!(window.updBusy&&window.updBusy())}catch(e){return false}};
  async function go(v){try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
   try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(e){}
@@ -709,7 +709,8 @@ function rendre(){const P=S.pay;if(!P||P.st!=='rendu')return;const g=sumOf(S.tra
  if(!ok){if(CFG.block){bKo();toast(`Rendu incorrect : ${eur(g)} en main, ${eur(P.due)} à rendre`);shake('#drawer');return}STAT.errR++;STAT.log.push(`Rendu ${eur(g)} au lieu de ${eur(P.due)}`);toast('⚠ Rendu incorrect enregistré');}
  S.tray={};S.drwOpen=false;const t=cartTotal();finalize('esp',{recu:P.recu,rendu:g});STAT.ventes++;printSlip()}
 const _cbTap=A.cbTap;A.cbTap=()=>{const P=S.pay;if(!P||P.mode!=='cb'||!['wait','ins'].includes(P.st))return;if(cartTotal()>CFG.ncl){P.st='ins';bKo();return}cbAuth()};
-A.pin=v=>{const P=S.pay;if(!P||P.st!=='pin')return;bKey();if(v==='C')P.pin='';else if(v==='X'){A.cancelSale()}else if(v==='OK'){if(P.pin.length<4)return;if(P.pin===CFG.pin)cbAuth();else{P.tries++;P.pin='';bKo();if(P.tries>=3)P.st='bloq'}}else if(P.pin.length<4)P.pin+=v};
+A.pin=v=>{const P=S.pay;if(!P||P.st!=='pin')return;bKey();if(v==='C')P.pin='';else if(v==='X'){A.cancelSale()}else if(v==='OK')pinGo(P);else if(P.pin.length<4){P.pin+=v;if(P.pin.length===4)setTimeout(()=>{if(S.pay===P&&P.st==='pin'&&P.pin.length===4){pinGo(P);render()}},250)}};
+function pinGo(P){if(P.pin.length<4)return;if(P.pin===CFG.pin)cbAuth();else{P.tries++;P.pin='';bKo();if(P.tries>=3)P.st='bloq'}}
 const _fin=finalize;finalize=(mode,o={})=>{_fin(mode,o);if(mode==='cb'){S.tpeSlip={n:S.lastTk.n,tot:S.lastTk.tot,off:o.off};STAT.ventes++;printSlip()}else if(mode==='grt'){STAT.ventes++;printSlip()}};
 SCR.end=()=>({t:'Fin de service',sk:[],h:`<div class="stitle">Rapport de fin de service</div><div class="kv"><b>Conducteur</b><span>${esc(S.mat)}</span><b>Service</b><span>${esc(S.svcNo)}</span><b>Ventes</b><span>${S.journal.filter(j=>!j.ann).length}</span><b>Validations</b><span>${S.vals.length}</span><b>Écart caisse</b><span>${S.closed?eur(S.closed.ec):'non clôturée'}</span></div><div class="row">${B('⏻ Déconnexion et arrêt','off','','big ko')}</div>`});
 const _caisse=SCR.caisse;SCR.caisse=()=>{const o=_caisse();o.h+=`<div class="row">${B('Ouvrir le tiroir pour compter','drwOpen','','')}</div>`;return o};
